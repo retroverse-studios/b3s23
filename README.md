@@ -36,6 +36,7 @@ docs/
   img/display-modes.png      what each display mode covers on a television
   reference/
     engine-spike/            the two engines, the programs that measure them, the script that draws the picture
+    video-life/              a script that measures how CommaVid's Video Life draws its grid. The ROM is not here
 shared/
   tools/vcs.py               a headless 2600 with a cycle-exact 6507
 ```
@@ -54,19 +55,23 @@ make picture    # redraws docs/img/display-modes.png
 
 Needs dasm 2.20 or later and Python 3. The picture needs Pillow. The full `make` takes a few minutes.
 
+`docs/reference/video-life/measure_video_life.py` needs your own copy of the Video Life ROM.
+
 ## The 2013 program
 
 This project began with a Life for the 2600 written in 2013 by someone else: 32 by 16 cells, on a 4K cartridge with a Superchip. Michael was given it and has permission to use it.
 
-It is not in this repository. Its source does not name its author, Michael is still tracing them, and permission to use a program is not permission to publish it. No code from it is in either engine here.
+It is not in this repository. Its source does not name its author, and permission to use a program is not permission to publish it. No code from it is in either engine here.
 
-The docs compare the new engines with it. Until it can be published, nobody else can check those figures. They come from reading its source. Nobody has timed it.
+The author is very probably RevEng, of the AtariAge forum, who described a program like it there in 2015. That is not yet confirmed with him. `docs/history.md` has the evidence.
+
+The docs describe it, and give its speed as read from its source. Nobody has timed it, and until it can be published nobody else can check. So the docs claim no speed advantage over it.
 
 ## Credits
 
-- The author of the 2013 program, whose work this project started from.
+- The author of the 2013 program, very probably RevEng, whose work this project started from.
 - ZackAttack, whose 2015 demo is the highest-resolution Life on the console that we found, and who proposed a plain 4K Life in the same thread.
-- CommaVid, for Video Life, the first.
+- CommaVid, for Video Life, the first: 96 by 80 cells in 1981 or 1982.
 - Don Woods, for Immigration, the two-colour rule, 1971.
 - John Conway, for the Game of Life, 1970.
 

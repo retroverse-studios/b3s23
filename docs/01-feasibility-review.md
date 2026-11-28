@@ -6,6 +6,8 @@ Written 2026-11-28, before any game code. It answers the questions in `00-origin
 
 **Revised again** when the repository was made public. The 2013 program was taken out of it, and the name and the licence were chosen.
 
+**And once more** after Video Life's ROM was run and its grid measured. Sections 3, 4, 7 and 9 changed.
+
 The facts in here are not equally good, so each kind is marked.
 
 - Measured facts come from running code in this repository. `docs/reference/engine-spike` reproduces them.
@@ -18,7 +20,7 @@ Section 9 lists what nobody checked.
 ## 1. Short answers
 
 - **Is the wish list possible in 4K?** A cursor to set cells, a list of starting patterns, run, pause, step and sound all fit. ROM is not the limit. The routine that computes a generation is 664 bytes. RAM is the limit. A plain console has 128 bytes, and that holds a grid of 32 by 18.
-- **Is it fast enough?** Yes. The routine written for this review computes a 32 by 18 generation in about 17,900 CPU cycles. With a full-height picture on screen that is 12 generations a second. The 2013 program this project started from manages about 1.3, on a smaller grid, with a Superchip.
+- **Is it fast enough?** Yes. The routine written for this review computes a 32 by 18 generation in about 17,900 CPU cycles. With a full-height picture on screen that is 12 generations a second.
 - **Wrapping edges or walls?** Both. A console switch chooses, and it costs no RAM.
 - **Red against blue?** Yes, and without a Superchip. It is a known game from 1971 called Immigration. A second routine written for this review runs it on a plain console, on a board of 16 by 20, at 7.5 generations a second. A Superchip would allow 32 by 18.
 - **Selectable resolutions?** Only coarser ones on a plain console. Finer grids need RAM in the cartridge. The finest modes are also narrow: 48 pixels across without flicker, 96 with. Section 4 has a picture.
@@ -41,7 +43,7 @@ That program is not in this repository. It is someone else's work, its author is
 - It has sound. Once a generation it folds the grid into two bytes with XOR and uses them as the two pitches.
 - It has eight starting patterns at 64 bytes each, a cursor made from a missile, and support for a Genesis pad.
 - The kernel and the score routine use the undocumented opcodes `dcp`, `lax`, `arr` and `sbx`. Comments say the score routine and the playfield macros come from batari Basic.
-- The header is an unfilled template, so the source does not name its author. The source files in the zip are dated June 2013 and the binary December 2019. Michael has permission to use it and is tracing the author.
+- The header is an unfilled template, so the source does not name its author. The source files in the zip are dated June 2013 and the binary December 2019. Michael has permission to use it. The author is very probably RevEng, of the AtariAge forum. `history.md` has the evidence, and it is not yet confirmed with him.
 
 The version that works "almost at pixel level" was not in the folder. It is probably ZackAttack's 2015 demo in the next section.
 
@@ -57,13 +59,13 @@ That stays true only if the cartridge gets its own kernel, its own patterns and 
 
 ZackAttack's demo is a different matter. Nothing here uses its technique. It is prior art to cite.
 
-One more duty comes with the speed comparison. "Ten times the 2013 code" names someone else's work, so the 1.3 figure should be timed before it is said in public.
+One more duty comes with any speed comparison. A claim like "ten times the 2013 code" names someone else's work, and an earlier draft of this review made it. It is gone. The 1.3 figure above is a reading of the source. It should be timed, and shown to its author, before anyone builds a claim on it.
 
 ## 3. Prior art
 
 | What | Who, when | Hardware | Grid | Notes |
 |---|---|---|---|---|
-| Video Life | CommaVid, 1981 or 1982 | 2K ROM and 1K RAM in the cartridge | not found | A commercial Life for the 2600. Sold by mail order to owners of CommaVid's MagiCard. Wikipedia says fewer than 20 were made. A search extract gives AtariAge's estimate as about 500 |
+| Video Life | CommaVid, 1981 or 1982 | 2K ROM and 1K RAM in the cartridge | 96 by 80, measured from its ROM | A commercial Life for the 2600. It draws alternate columns on alternate frames, so it flickers at 30 Hz. Sold by mail order to owners of CommaVid's MagiCard. Wikipedia says fewer than 20 were made. A search extract gives AtariAge's estimate as about 500 |
 | The program this project started from | Unnamed, 2013 | 4K and a Superchip | 32 by 16 | Section 2 |
 | Game of Life demo | ZackAttack, November 2015 | A cartridge that drives the data bus, with about 50 KB of RAM | 160 by 192 | Uses bus-stuffing and 30 Hz flicker. Its author said it would not run on a Harmony and had not been tested on a real console when posted |
 | A 4K version, proposed | ZackAttack, December 2015 | Plain 4K | 30 by 30 | He had a display test that used 120 of the 128 bytes, and thought the rest feasible. The thread does not say it was finished |
@@ -90,7 +92,7 @@ Each panel is the 160 by 192 area a game normally uses, drawn at the shape a tel
 | Playfield, PF1 and PF2 | 32 | 4 clocks wide, any height | 4 | 4 writes a line. The 2013 kernel does this |
 | Playfield, all three registers | 40 | 4 clocks wide, any height | 5 or 6 | 6 writes a line |
 | Six sprite copies | 48 | 1 clock wide | 6 | Takes the whole scanline. The grid is a window 30% of the screen wide |
-| The same, alternating halves | 96 | 1 clock wide | 12 | Each half is lit every other frame, so it flickers at 30 Hz. Michael accepts that |
+| Six sprite copies, moved on alternate frames | 96 | 1 clock wide | 12 | Each cell is lit every other frame, so it flickers at 30 Hz. Video Life did this in 1981. Michael accepts the flicker |
 | Bus-stuffing | 160 | 1 clock wide | 20 | A special cartridge, 30 Hz flicker, and 50 KB of RAM in the one known demo. Not a base for a release |
 
 The TIA sets these limits. An ARM in the cartridge does not move them. It can feed the registers faster, but there are still 40 playfield bits and two 8-bit sprites.
@@ -105,7 +107,7 @@ One bit per cell. Red against blue needs two. A grid has to sit in one unbroken 
 |---|---|---|---|
 | Plain 2K or 4K | 128 bytes | 1977 | One colour at 32 by 18, or two colours at 16 by 20. Both measured |
 | Superchip | 128 more | 1983 | 32 by 32 or 40 by 21, or two colours at 32 by 18 |
-| CommaVid CV | 1K | 1981 | 48 by 96. The format Video Life used |
+| CommaVid CV | 1K | 1981 | 96 by 80 with flicker, which is what Video Life did with it |
 | M-Network E7 | 2K | 1983 | 96 by 96 on paper. The RAM comes as one 1K block and four 256-byte pages, which makes the engine harder. One 2023 forum post calls it the largest RAM that both Harmony and PlusCart support |
 | 3E+ | up to 32K | modern | Large worlds. Reported not to work on a Harmony |
 | ARM, Harmony or Melody | 8K | 2009 | Comes with a 70 MHz processor. Section 7 has the caveats |
@@ -117,6 +119,8 @@ Both are in `docs/reference/engine-spike`. `make` there assembles them, runs the
 ### One colour, 32 by 18
 
 `engine.asm` works on eight cells at a time. For each row it makes two bytes per grid byte: the low bit and the high bit of "this cell plus its left and right neighbour". Adding three rows of those gives every cell's nine-cell total. The rule in that form is short: alive next time if the total is 3, or if it is 4 and the cell is alive now. The grid is updated in place, so there is no second copy of it.
+
+This is the method of parallel adders. A post from 2011 doubted it would pay on a 6502, and `history.md` says why it does on this console.
 
 The grid stays in the byte order the playfield registers want, so a kernel can read it with no conversion. That order reverses direction every byte. The reversal costs nothing, because where two bytes meet, the two touching cells always have the same bit number.
 
@@ -135,7 +139,7 @@ The left difficulty switch chooses the edges. At B the grid wraps. At A the edge
 
 The cycle count is the same for every input. The tests were empty and full grids, gliders in four directions for 300 generations each, and 20 random fields for 100 each.
 
-Beside the 2013 code that is 576 cells against 512, about ten times the cells per second, and no Superchip.
+Beside the 2013 program that is 576 cells against 512, and no Superchip. This review makes no claim about relative speed, because the 2013 program has not been timed.
 
 ### Two colours, 16 by 20
 
@@ -207,7 +211,7 @@ Do not start with ARM either.
 
 What that leaves, in build order:
 
-1. **A plain 4K cartridge for one player.** Michael has agreed to this. 32 by 18, a cursor, patterns, sound, and edges on a switch. Its claim needs no extra chip: more cells than the Superchip version it grew from, at about ten times the speed, in 128 bytes.
+1. **A plain 4K cartridge for one player.** Michael has agreed to this. 32 by 18, a cursor, patterns, sound, and edges on a switch. Its claim needs no extra chip: 576 cells at 12 generations a second, in 128 bytes.
 2. **Red against blue, also on a plain console.** 16 by 20, measured. It goes in the same cartridge if the ROM has room, and in its own plain 4K cartridge if not. Either way the whole project needs no extra chip, which is a cleaner thing to say than "4K, then a Superchip".
 3. **A cartridge with more RAM**, only if the first two earn it. This is where the 96-pixel mode and a bigger red against blue board would go.
 4. **ARM, for the scrolling world.** Only if that idea still appeals. It would be a useful rehearsal for Stella Was Aware, which is also an ARM cartridge and is still at the planning stage.
@@ -215,12 +219,12 @@ What that leaves, in build order:
 What the plain cartridge may claim, now that the 2015 thread has been read:
 
 - Not the idea. ZackAttack proposed a plain 4K Life first.
-- Not the most cells. His sketch had 900, with 8 bytes left for everything else.
+- Not the most cells. His sketch had 900, with 8 bytes left for everything else. Video Life had 7,680 in 1981, with 1K of RAM in its cartridge.
 - What is new here, as far as we found: an engine that is tested against a reference and published with its test, both kinds of edge, a two-colour game in the same 128 bytes, and enough RAM left over for a cursor, a score and sound.
 
 Building one at a time is also Michael's rule for AI-assisted homebrew, which has had a hard reception. His notes on that are not public.
 
-The history can still be shown without a cartridge per era. Run one seed on each cartridge that exists and print cells per second beside it. Two rows are filled already: 668 for the 2013 code with a Superchip, and 6,912 for the plain 4K engine.
+The history can still be shown without a cartridge per era. Run one seed on each cartridge that exists and print cells per second beside it. One row is filled already: 6,912 for the plain 4K engine. The 2013 program's row waits until it has been timed.
 
 A 2K build is a possible stunt, since the mono engine leaves about 1,400 bytes of a 2K ROM. Nothing here shows that a kernel, a cursor and patterns fit in that.
 
@@ -242,11 +246,11 @@ Passed over: Generations, because an itch.io game is called Generations of Life.
 
 ## 9. What was not checked
 
-- Who wrote the 2013 code. Searches found no post or repository that matches it. One extract mentions a poster in AtariAge's 7800 forum who "used a 32x16 cell world for his 2600 version". That thread is in `sources.md` as a lead.
+- Who wrote the 2013 code, with certainty. RevEng's posts of March 2015 describe a program that matches it point for point. He has not been asked.
 - Whether ZackAttack finished his 4K version, or released the demo. Michael saved the thread as PDFs and it has now been read. It says neither.
 - Which post is comment 3360687. The saved pages do not show comment numbers.
 - Whether the 2013 code really runs at 1.3 generations a second. `vcs.py` stops at undocumented opcodes and has no Superchip, so it cannot run that code.
-- Video Life's grid size and speed. With 1K of RAM it may well be larger than 32 by 18, so any claim for the 4K cartridge has to say "unexpanded console".
+- Video Life's speed and controls. Its grid is measured at 96 by 80, so any claim for the 4K cartridge has to say "unexpanded console".
 - Every statement about which cartridges and consoles support CV, E7, 3E+, CDFJ+ and the Superchip. Each rests on a search extract of one forum post, or on memory.
 - Any ARM figure. Nothing was built or timed.
 - The Superchip figures for red against blue. They are scaled from the plain engines.
@@ -260,7 +264,7 @@ Passed over: Generations, because an itch.io game is called Generations of Life.
 
 `decisions.md` has what is settled. Still open:
 
-1. Who wrote the 2013 code, and how should the credit read?
+1. Does RevEng confirm that the 2013 code is his, how does he want to be credited, and may it be published?
 2. Red against blue: how many cells to place, how many drops, and how many generations earn another?
 3. Should the solo game have a score, as in section 6?
 4. Is the left difficulty switch the right control for the edges, or should it be a game variation?

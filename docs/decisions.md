@@ -42,6 +42,8 @@ Each player places cells before the run. During the run each can drop more. Drop
 
 A 96-pixel mode lights each half of the grid every other frame. It needs more than a kilobyte of RAM in the cartridge, so it belongs to a later cartridge. Nothing is planned yet.
 
+**Noted 2026-11-28.** Video Life drew 96 by 80 this way in 1981 or 1982, in 960 bytes. `history.md` has the measurement.
+
 ## 7. The name
 
 **Status:** Open. Michael is leaning toward B3/S23 or Second Generation, and set Methuselah aside because other games use it. The review's section 8 compares them.
@@ -66,6 +68,10 @@ A 96-pixel mode lights each half of the grid every other frame. It needs more th
 
 **Changed 2026-11-28.** Accepted, with decision 12. "If we share no code then we are safe."
 
+**Noted 2026-11-28.** The author is very probably RevEng, of the AtariAge forum. `history.md` has the evidence. Michael is to confirm it with him, and to ask how he wants to be credited, before the credit names him as the author outright.
+
+**Changed 2026-11-28.** Michael approved publishing the name as "very probably", before RevEng has confirmed it. With a name attached, the docs no longer claim a speed advantage over his program. Its speed as read from the source stays in the review's section 2, marked as untimed.
+
 ## 10. Every source is written down
 
 **Status:** Accepted, 2026-11-28.
@@ -85,6 +91,8 @@ A 96-pixel mode lights each half of the grid every other frame. It needs more th
 It is someone else's work and its author is not yet known. Michael's copy sits in a `private/` folder that git ignores, with the web pages he saved as PDFs. The docs still describe the program and compare the new engines with it. They say that nobody else can check those figures yet.
 
 If the author is found and agrees, it can come back.
+
+**Changed 2026-11-28.** "Don't keep the provenance in the public repo, rather a separate private repo." The 2013 program, the saved pages and a log of where each thing came from now live in a private repository of their own. There is no `private/` folder beside this one any more.
 
 ## 13. Public, under the MIT licence
 

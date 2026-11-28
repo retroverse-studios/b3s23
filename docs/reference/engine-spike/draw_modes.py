@@ -28,7 +28,7 @@ MODES = [
     ("Red v Blue, plain 4K, measured", 16, 20, 4, 8, "80 bytes, no chip", "playfield, 320 cells"),
     ("40-column playfield", 40, 21, 4, 9, "126 bytes, Superchip", "playfield, 840 cells"),
     ("48-pixel sprite window", 48, 48, 1, 2, "288 bytes, 1K of cartridge RAM", "sprites, 2,304 cells"),
-    ("96 pixels, 30 Hz flicker", 96, 96, 1, 2, "1,152 bytes, 2K of cartridge RAM", "sprites, 9,216 cells"),
+    ("Video Life: 96 pixels, flicker", 96, 80, 1, 2, "960 bytes, 1K of cartridge RAM", "sprites, 7,680 cells"),
 ]
 
 

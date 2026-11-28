@@ -18,6 +18,8 @@ The last column matters. Most forum pages could not be opened, so the claim was 
 | The 2013 code assembles to the same bytes as each half of `life.bin` | dasm 2.20.16 on Michael's copy, which is not in this repository |
 | The zip holds the same files as the loose copies | `cmp` on each file, done before the folder was rearranged |
 | The picture of display modes | `docs/reference/engine-spike/draw_modes.py` |
+| Video Life: a 2,048-byte ROM, a grid of 96 by 80 in 960 bytes of cartridge RAM, two scanlines a cell, alternate columns on alternate frames | `docs/reference/video-life/measure_video_life.py`, run on a copy of the ROM that Michael downloaded from Atari Mania on 2026-11-28. The ROM is not in the repository |
+| Video Life's power-on sweep, and that it draws and changes a pattern when left alone | Runs on the same copy with scripts that were not kept. Not reproducible from the repository |
 
 ## 2. Read from the 2013 source
 
@@ -56,11 +58,12 @@ The 2013 program is not in this repository. These were read from Michael's copy,
 | Video Life has 2K of ROM and 1K of RAM | [AtariAge: Info on KS](https://forums.atariage.com/topic/97812-info-on-ks/) | Extract |
 | AtariAge estimates about 500 copies of Video Life. A release date of May 1981 | Search summary citing AtariAge and [TheGamesDB](https://www.thegamesdb.net/game.php?id=33495) | Extract |
 | A video of Video Life running, titled "Video Life for the Atari 2600", on the channel Highretrogamelord | [YouTube](https://www.youtube.com/watch?v=gqSwlcb-NgU), from its oEmbed record. Michael supplied the link. The video itself has not been described here | Read |
+| Video Life reads both joysticks, both fire buttons, Reset and both difficulty switches, never the keypad or paddle ports, and writes to the sound registers | Michael's own DiStella disassembly of the ROM, dated 29 December 2019. Not in the repository | Read |
 | Video Life: model number cm002, released 1982, no box, made to show what MagiCard could do, "over $250", ROM not yet copied in 2001 | A write-up titled "Video Life", "(thing) by passport", dated 13 June 2001. The PDF does not name the site. The layout looks like Everything2 | Read from a PDF |
 | life2600 is by Brian Shea, uses batari Basic and the DPC+ kernel, and was written on an aeroplane | [GitHub: metalbabble/life2600](https://github.com/metalbabble/life2600) | Read |
 | Its commits run from 16 December 2017 to 24 January 2019 | [Its commit list](https://github.com/metalbabble/life2600/commits/master) | Read |
 | The Equivocator demo includes a 5 by 8 Life | [AtariAge store: Equivocator demo](https://store.atariage.com/products/equivocator-demo-atari-2600) | Extract. Refused |
-| A poster in the 7800 forum "used a 32x16 cell world for his 2600 version". A lead on who wrote the 2013 code | [AtariAge: Coneay's Game of Life](https://atariage.com/forums/topic/235725-coneays-game-of-life/) | Extract |
+| RevEng, on 2 and 3 March 2015: he wrote a four-colour Life for the 2600 with an editor, a 32 by 16 world that wraps, and built-in start-ups of gliders colliding. The evidence for who wrote the 2013 code | [AtariAge: Coneay's Game of Life](https://atariage.com/forums/topic/235725-coneays-game-of-life/), in the 7800 programming forum | Read from a PDF |
 
 ### Life itself
 
@@ -72,6 +75,13 @@ The 2013 program is not in this repository. These were read from Michael's copy,
 | Long-running patterns are called methuselahs. The R-pentomino was the first found and takes 1,103 generations to settle | The same page | Read |
 | The page covers Immigration and QuadLife | The same page | Extract. That part of the page came back as a summary |
 | Wikipedia's "The Game of Life" is the Milton Bradley board game, first made in 1860 | [Wikipedia: The Game of Life](https://en.wikipedia.org/wiki/The_Game_of_Life) | Read |
+
+### Life on the Atari computers
+
+| Claim | Source | How read |
+|---|---|---|
+| phaeron, 25 February 2011: the Atari computer programs keep neighbour counts and visit only cells that change, and parallel adders are "probably disadvantageous on a 6502" | [AtariAge: Conway's Game of Life on the Atari](https://forums.atariage.com/topic/177747-conways-game-of-life-on-the-atari/), in the 8-bit computer forum | Read from a PDF |
+| The thread's attachments are programs for the Atari 400 and 800, and are not the 2013 program | The five files, compared by name, size and date. Not used, and not in the repository | Checked |
 
 ### The two-colour rule
 
@@ -106,6 +116,7 @@ The 2013 program is not in this repository. These were read from Michael's copy,
 | Claim | Source |
 |---|---|
 | How AI-assisted homebrew is being received, and what follows from it | Michael's notes for another project. Not public |
+| Michael's 2019 disassembly of Video Life, his 2022 batari Basic sketch, and the folder he named after RevEng | Michael's backup of August 2022. Not in the repository |
 | Stella's Evolution is a series by hardware tier, and Stella Was Aware is a planned ARM cartridge | [Stella's Evolution](https://github.com/retroverse-studios/stellas-evolution), its README |
 | The repository layout, the numbered docs and the writing rules | Michael's other Atari projects |
 | `shared/tools/vcs.py` | Unchanged from Michael's other Atari work. It began as `headless.py` in Stella's Evolution |

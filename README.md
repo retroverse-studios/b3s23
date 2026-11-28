@@ -1,0 +1,81 @@
+# B3/S23
+
+Conway's Game of Life for the Atari 2600, on a plain 4K cartridge with no extra chip.
+
+The name is the rule: a cell is born on 3 neighbours and survives on 2 or 3.
+
+**Status, 2026-11-28:** a feasibility review and two tested engines. No game yet.
+
+## What exists
+
+- An engine for one colour. It runs a 32 by 18 grid in the console's own 128 bytes of RAM at 12 generations a second.
+- An engine for two colours, for a red against blue game. It runs a 16 by 20 board in the same 128 bytes at 7.5 generations a second.
+- In both, a console switch chooses whether the edges wrap or are walls.
+- A review of what the hardware allows, what others have built, and which cartridges are worth building.
+- A history of Life on the 2600, with credits, and a list of every source.
+
+Neither engine has a display kernel yet, so there is nothing to play.
+
+## Read these
+
+1. `docs/00-original-concept.md` for the idea, in Michael's words.
+2. `docs/01-feasibility-review.md` for the answers. Section 1 is the short version, section 5 has the measurements and section 7 says what to build.
+3. `docs/decisions.md` for what is settled and what is open.
+4. `docs/history.md` for where Life came from, who put it on the 2600 before, and the credits.
+5. `docs/sources.md` for where every claim came from.
+
+## Layout
+
+```
+docs/
+  00-original-concept.md     the messages this project started from, unchanged
+  01-feasibility-review.md   prior art, hardware limits, the measured engines, names
+  decisions.md               the decision log
+  history.md                 Life since 1970, Life on the 2600 since 1981, and what this project owes
+  sources.md                 every source, and how each was read
+  img/display-modes.png      what each display mode covers on a television
+  reference/
+    engine-spike/            the two engines, the programs that measure them, the script that draws the picture
+shared/
+  tools/vcs.py               a headless 2600 with a cycle-exact 6507
+```
+
+`shared/tools/vcs.py` comes unchanged from Michael's other Atari work. It began as `headless.py` in [Stella's Evolution](https://github.com/retroverse-studios/stellas-evolution).
+
+There is no `games/` folder yet. It appears when work on the first cartridge starts.
+
+## Checking the claims
+
+```
+cd docs/reference/engine-spike
+make            # assembles both engines, runs each against a Python reference with the edges both ways, prints the cycle counts
+make picture    # redraws docs/img/display-modes.png
+```
+
+Needs dasm 2.20 or later and Python 3. The picture needs Pillow. The full `make` takes a few minutes.
+
+## The 2013 program
+
+This project began with a Life for the 2600 written in 2013 by someone else: 32 by 16 cells, on a 4K cartridge with a Superchip. Michael was given it and has permission to use it.
+
+It is not in this repository. Its source does not name its author, Michael is still tracing them, and permission to use a program is not permission to publish it. No code from it is in either engine here.
+
+The docs compare the new engines with it. Until it can be published, nobody else can check those figures. They come from reading its source. Nobody has timed it.
+
+## Credits
+
+- The author of the 2013 program, whose work this project started from.
+- ZackAttack, whose 2015 demo is the highest-resolution Life on the console that we found, and who proposed a plain 4K Life in the same thread.
+- CommaVid, for Video Life, the first.
+- Don Woods, for Immigration, the two-colour rule, 1971.
+- John Conway, for the Game of Life, 1970.
+
+`docs/history.md` has the full account.
+
+## How this is made
+
+The idea is Michael Borck's. A generative AI model wrote the feasibility review, the two engines and their tests on 2026-11-28, at his direction. He has not reviewed the code yet.
+
+## Licence
+
+MIT. See `LICENSE`.

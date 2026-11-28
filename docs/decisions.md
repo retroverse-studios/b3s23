@@ -1,0 +1,106 @@
+# Decision log
+
+The live record of what is settled and what is not. Add to it. Do not rewrite history in it.
+
+"Accepted" means Michael chose it. "Proposed" means the docs assume it and he has not yet said yes. "Open" means nobody has chosen.
+
+## 1. A plain 4K cartridge first
+
+**Status:** Accepted, 2026-11-28. "4k is the right call."
+
+One player, 32 by 18, 4,096 bytes of ROM, the console's own 128 bytes of RAM, no extra chip. The evidence is in `01-feasibility-review.md`, section 5.
+
+## 2. No cartridge per era
+
+**Status:** Accepted, 2026-11-28, by accepting decision 1 in reply to the review's section 7.
+
+The concept asked for 2K or 4K, then 8K, 16K or 32K, then ARM. For Life, ROM size changes nothing, so that ladder is dropped. Later cartridges are chosen by what they can do that the last one could not.
+
+## 3. The edges can wrap or be walls
+
+**Status:** Accepted, 2026-11-28. Both engines do it and both ways are tested.
+
+**Proposed:** the left difficulty switch chooses, with B for wrapping. It could be a game variation instead. Open.
+
+## 4. Red against blue has a setup and drops
+
+**Status:** Accepted in outline, 2026-11-28.
+
+Each player places cells before the run. During the run each can drop more. Drops are limited. A player whose colour is still alive after a set number of generations earns another.
+
+**Open:** how many cells to place, how many drops to start with, how many generations earn one, and how the game ends.
+
+## 5. Red against blue runs on a plain console
+
+**Status:** Proposed, 2026-11-28. Michael asked whether it was possible. It is, on a board of 16 by 20, and the review's section 5 has the measurements.
+
+**Open:** whether it shares the first cartridge or gets its own, and whether a Superchip version with 32 by 18 is wanted as well.
+
+## 6. Flicker is acceptable at 96 pixels
+
+**Status:** Accepted, 2026-11-28.
+
+A 96-pixel mode lights each half of the grid every other frame. It needs more than a kilobyte of RAM in the cartridge, so it belongs to a later cartridge. Nothing is planned yet.
+
+## 7. The name
+
+**Status:** Open. Michael is leaning toward B3/S23 or Second Generation, and set Methuselah aside because other games use it. The review's section 8 compares them.
+
+**Changed 2026-11-28.** Accepted: B3/S23. "Lets go b3s23 for the name." The repository is `b3s23`, because a slash cannot go in a repository name.
+
+## 8. Commit and push when the name is chosen
+
+**Status:** Accepted, 2026-11-28. The repository is initialised and staged, with no commits.
+
+**Open:** which GitHub account or organisation, public or private, and whether `docs/reference/life-2013` goes into a public repository before its author is known. Decide the last one before the first commit, because a file is hard to take out of history once it is pushed.
+
+**Changed 2026-11-28.** Michael said "Please commit and push" before choosing a name. The repository went to `retroverse-studios/game-of-life`, the organisation his other projects use, under the working title. It is private, because the 2013 author is not yet known and Michael had not answered the question about republishing. Making it public and renaming it are one command each. Both wait for his word.
+
+**Changed again 2026-11-28.** Michael chose: public, in Retroverse Studios, named `b3s23`, without the 2013 program. Taking a file out in a new commit leaves it readable in the old ones, and a repository keeps commits that a forced push has replaced. So `retroverse-studios/b3s23` was started fresh, with one first commit. The 2013 files are in no commit of it. The earlier private repository still holds them.
+
+## 9. The 2013 program is credited as the inspiration
+
+**Status:** Proposed, 2026-11-28. Michael asked whether the new work is different enough to say so. The review's section 2 says it is, on two conditions: the cartridge gets its own kernel, patterns and title, and the credit names the author.
+
+**Open:** the author's name. Michael is tracing it.
+
+**Changed 2026-11-28.** Accepted, with decision 12. "If we share no code then we are safe."
+
+## 10. Every source is written down
+
+**Status:** Accepted, 2026-11-28.
+
+`sources.md` lists each source and says whether the page was read or only seen as a search extract. A new claim in the docs gets a line there.
+
+## 11. A history file
+
+**Status:** Accepted, 2026-11-28. "Worth having a history file."
+
+`history.md` tells where Life came from, who put it on the 2600 before, and what this project owes each of them. It also lists what is uncertain, including two claims in a summary Michael found that no page confirms.
+
+## 12. The 2013 program stays out of the repository
+
+**Status:** Accepted, 2026-11-28. "Lets remove the 2013 code for the repo."
+
+It is someone else's work and its author is not yet known. Michael's copy sits in a `private/` folder that git ignores, with the web pages he saved as PDFs. The docs still describe the program and compare the new engines with it. They say that nobody else can check those figures yet.
+
+If the author is found and agrees, it can come back.
+
+## 13. Public, under the MIT licence
+
+**Status:** Accepted, 2026-11-28. "I would like the game to be Public MIT license."
+
+`LICENSE` is the MIT licence, and it covers the docs as well as the code. Stella's Evolution has a second licence for its story and manuals. This project has neither yet. Open: whether a manual, when there is one, gets the same treatment.
+
+## 14. Unannounced projects are not named here
+
+**Status:** Proposed, 2026-11-28.
+
+Some of Michael's other Atari work is not public. This repository does not name it or link to it. Stella's Evolution is public and is named.
+
+## Not yet decided
+
+- A score for the solo game. The review's section 6 proposes one.
+- NTSC only, or PAL as well.
+- Sound: a fingerprint, a playhead, or both.
+- Whether the solo game should give up some speed for more rows. The review's section 5 has the trade.

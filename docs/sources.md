@@ -1,0 +1,136 @@
+# Sources
+
+Every source behind `01-feasibility-review.md`, `history.md` and `decisions.md`, gathered on 2026-11-28. Add to this file when a new claim goes into the docs.
+
+The last column matters. Most forum pages could not be opened, so the claim was taken from a search engine's summary of the page. Treat those as leads to confirm, and open the page in a browser before repeating the claim in public.
+
+- **Read** means the page itself was fetched and the claim is on it.
+- **Read from a PDF** means Michael saved the page from his browser on 2026-11-28 and its text was read. The PDFs hold other people's writing and are not in the repository.
+- **Extract** means only a search summary was seen.
+- **Refused** means a direct fetch was tried and the site answered 403 or 429.
+
+## 1. Measured in this repository
+
+| Claim | Where it comes from |
+|---|---|
+| The mono engine's cycles, bytes, RAM and speed | `docs/reference/engine-spike/engine.asm`, run by `measure.py` |
+| The two-colour engine's cycles, bytes, RAM and speed | `docs/reference/engine-spike/immigration.asm`, run by `measure_immigration.py` |
+| The 2013 code assembles to the same bytes as each half of `life.bin` | dasm 2.20.16 on Michael's copy, which is not in this repository |
+| The zip holds the same files as the loose copies | `cmp` on each file, done before the folder was rearranged |
+| The picture of display modes | `docs/reference/engine-spike/draw_modes.py` |
+
+## 2. Read from the 2013 source
+
+The 2013 program is not in this repository. These were read from Michael's copy, and nobody else can check them yet.
+
+| Claim | File |
+|---|---|
+| 32 by 16 grid, Superchip, three 64-byte buffers | `life.asm`, the equates at the top and `runsim` |
+| Two colours on alternate scanlines, swapped each frame | `life.asm`, `PF_LOOP1` and `PF_LOOP2` |
+| 4 cells a call, three calls a frame, three frames of bookkeeping | `life.asm`, `runsim` and the phase code in overscan |
+| Sound from an XOR fold of the grid | `life.asm`, `calculatesound` |
+| Score routine and playfield macros from batari Basic | Comments in `scorekernel.asm`, `pf_drawing.h`, `pf_drawing.asm` |
+| Undocumented opcodes `dcp`, `lax`, `arr`, `sbx` | `life.asm` and `scorekernel.asm` |
+| Dates of June 2013 and December 2019 | Timestamps inside `life.zip` |
+
+## 3. Web pages
+
+### Other Life programs for the 2600
+
+| Claim | Source | How read |
+|---|---|---|
+| ZackAttack's demo: 160 by 192, bus-stuffing, 30 Hz flicker, about 50 KB of RAM, would not run on a Harmony, untested on a real console when posted, built as a new cartridge type in Stella, aimed at his own cartridge | [AtariAge: Conway's game of life](https://forums.atariage.com/topic/245311-conways-game-of-life/), both pages | Read from a PDF |
+| It was posted on 6 November 2015 | The same thread, as the forum showed it in Michael's time zone. A search summary said 5 November | Read from a PDF |
+| 160 pixels a scanline, about half drawn on alternating frames, 25 TIA writes a scanline | The same thread, ZackAttack, 7 November 2015 | Read from a PDF |
+| On 5 December 2015 ZackAttack proposed a 4K version at 30 by 30, with a display test using 120 bytes of RAM and 8 left for the algorithm | The same thread | Read from a PDF |
+| SpiceWare: bus-stuffing "was used back in the day for The Graduate" | The same thread, 7 November 2015 | Read from a PDF |
+| Andromeda Stardust's request for a way to doodle on the screen | The same thread, 6 November 2015 | Read from a PDF |
+| DrWho198: "more of an hardware than software breakthrough" | The same thread, 7 December 2015 | Read from a PDF |
+| No post in the thread mentions a 32 by 16 grid, a Superchip or a Genesis pad. The thread's last post is dated 9 December 2015 | The same thread | Read from a PDF |
+| Michael's link into that thread, comment 3360687 | [The comment](https://forums.atariage.com/topic/245311-conways-game-of-life/#comment-3360687) | Not identified. The saved pages do not show comment numbers |
+| A video of that demo, described as a prototype kernel for 160 by 192 bitmaps at 30 Hz | [YouTube](https://www.youtube.com/watch?v=bSWhDHybXDY) | Extract |
+| The video's title is "Atari 2600 - Conway's game of life" and its channel is customfiber | YouTube's oEmbed record for that video | Read |
+| The same thread, from the Internet Archive | `web.archive.org` copies of both thread addresses | Not seen. The fetcher cannot reach that site |
+| Video Life was sold only by mail order to MagiCard owners. Fewer than 20 were made, footnoted to Joe Santulli, 2003. A 2003 Chicago Reader report put a cartridge at up to 3,000 dollars. The page gives no year for Video Life | [Wikipedia: CommaVid](https://en.wikipedia.org/wiki/CommaVid) | Read |
+| CommaVid was first called Computer Magic Video, was founded in 1981 by Irwin Gaines, John Bronstein and Joseph Biel, and released six games between 1981 and 1983. 50 to 100 MagiCards were made, according to Gaines | The same page | Read |
+| Video Life has 2K of ROM and 1K of RAM | [AtariAge: Info on KS](https://forums.atariage.com/topic/97812-info-on-ks/) | Extract |
+| AtariAge estimates about 500 copies of Video Life. A release date of May 1981 | Search summary citing AtariAge and [TheGamesDB](https://www.thegamesdb.net/game.php?id=33495) | Extract |
+| A video of Video Life running, titled "Video Life for the Atari 2600", on the channel Highretrogamelord | [YouTube](https://www.youtube.com/watch?v=gqSwlcb-NgU), from its oEmbed record. Michael supplied the link. The video itself has not been described here | Read |
+| Video Life: model number cm002, released 1982, no box, made to show what MagiCard could do, "over $250", ROM not yet copied in 2001 | A write-up titled "Video Life", "(thing) by passport", dated 13 June 2001. The PDF does not name the site. The layout looks like Everything2 | Read from a PDF |
+| life2600 is by Brian Shea, uses batari Basic and the DPC+ kernel, and was written on an aeroplane | [GitHub: metalbabble/life2600](https://github.com/metalbabble/life2600) | Read |
+| Its commits run from 16 December 2017 to 24 January 2019 | [Its commit list](https://github.com/metalbabble/life2600/commits/master) | Read |
+| The Equivocator demo includes a 5 by 8 Life | [AtariAge store: Equivocator demo](https://store.atariage.com/products/equivocator-demo-atari-2600) | Extract. Refused |
+| A poster in the 7800 forum "used a 32x16 cell world for his 2600 version". A lead on who wrote the 2013 code | [AtariAge: Coneay's Game of Life](https://atariage.com/forums/topic/235725-coneays-game-of-life/) | Extract |
+
+### Life itself
+
+| Claim | Source | How read |
+|---|---|---|
+| Devised by John Horton Conway in 1970. First public appearance in the October 1970 Scientific American, in Martin Gardner's "Mathematical Games" column | [Wikipedia: Conway's Game of Life](https://en.wikipedia.org/wiki/Conway%27s_Game_of_Life) | Read |
+| The four rules, and the rulestring B3/S23 | The same page | Read |
+| The fifty-dollar prize, and the Gosper glider gun's first glider on generation 15 and one every 30 after | The same page | Read |
+| Long-running patterns are called methuselahs. The R-pentomino was the first found and takes 1,103 generations to settle | The same page | Read |
+| The page covers Immigration and QuadLife | The same page | Extract. That part of the page came back as a summary |
+| Wikipedia's "The Game of Life" is the Milton Bradley board game, first made in 1860 | [Wikipedia: The Game of Life](https://en.wikipedia.org/wiki/The_Game_of_Life) | Read |
+
+### The two-colour rule
+
+| Claim | Source | How read |
+|---|---|---|
+| Immigration is credited to Don Woods, 1971 | Search summary of a paper on arXiv, [2004.02720](https://arxiv.org/abs/2004.02720v1) | Extract |
+| A newborn takes the majority colour of its three parents. Survivors keep their colour | [Stanford: variations on the Game of Life](https://cs.stanford.edu/people/eroberts/courses/soco/projects/2008-09/modeling-natural-systems/gameOfLife2.html) and [LifeWiki mirror: QuadLife](https://conwaylife.njohnston.ca/wiki/QuadLife) | Extract |
+| The same, on the LifeWiki itself | [LifeWiki: Immigration](https://conwaylife.com/wiki/Immigration) | Not seen. Refused |
+
+### Cartridge hardware
+
+| Claim | Source | How read |
+|---|---|---|
+| A Melody board has 8K of RAM and 32K of flash as standard | [AtariAge store: Melody board](https://store.atariage.com/pages/melody-board) | Read |
+| Its processor runs at 70 MHz. CDFJ+ sets it to 60 MHz | Search summary of AtariAge threads, among them [CDFJ overview](https://forums.atariage.com/topic/297759-part-1-cdfj-overview) and [CDFJ+](https://atariage.com/forums/topic/316378-cdfj/). The Melody page itself does not give a speed | Extract |
+| CDFJ games should not be expected to work on the 2600+, Flashback consoles or MiSTer. The Harmony Encore will not support CDFJ+. PlusCart and UnoCart support is partial | Search summary of [AtariAge: CDFJ+ support](https://forums.atariage.com/topic/328026-cdfj-support/) and nearby threads. The summary did not say which post made which claim | Extract. Refused |
+| E7 has 2K of RAM, the most among schemes that both Harmony and PlusCart support. 3E+ does not work on a Harmony | [AtariAge: Which bankswitching should I use](https://forums.atariage.com/topic/353882-which-bankswitching-should-i-use/), 2023 | Extract. Refused |
+| 3E+ was designed by Thomas Jentzsch. The 3E scheme is capped at 32K of RAM | Search summary of [AtariAge: an easy to use 32K ROM, 32K RAM bankswitch method](https://atariage.com/forums/topic/317953-an-easy-to-use-32k-rom32k-ram-bankswitch-method/) and a [3E+ header file](https://rust-digger.code-maven.com/src/cc2600-0.4.4/headers/3eplus.h) | Extract |
+
+### Names
+
+| Claim | Source | How read |
+|---|---|---|
+| Two itch.io games are called Methuselah | [Felltree Interactive](https://felltree-interactive.itch.io/methuselah) and [Blackthornprod](https://blackthornprod-games.itch.io/methuselah) | Extract |
+| An itch.io game is called Generations of Life | [RandomNick7](https://randomnick7.itch.io/generations-of-life) | Extract |
+| No product titled B3/S23 was found | One web search, 2026-11-28. Its results were unrelated pages | Extract |
+| No game titled Second Generation was found | One web search, 2026-11-28 | Extract |
+| No game titled Petri was found | One web search, 2026-11-28, shared with other names | Extract |
+
+## 4. Michael's other projects
+
+| Claim | Source |
+|---|---|
+| How AI-assisted homebrew is being received, and what follows from it | Michael's notes for another project. Not public |
+| Stella's Evolution is a series by hardware tier, and Stella Was Aware is a planned ARM cartridge | [Stella's Evolution](https://github.com/retroverse-studios/stellas-evolution), its README |
+| The repository layout, the numbered docs and the writing rules | Michael's other Atari projects |
+| `shared/tools/vcs.py` | Unchanged from Michael's other Atari work. It began as `headless.py` in Stella's Evolution |
+
+## 5. A summary Michael supplied
+
+On 2026-11-28 Michael pasted a paragraph about Video Life that he had found. Its origin was not given. Its claims, checked against the pages above:
+
+| Claim in the summary | Status |
+|---|---|
+| Video Life was developed and published by CommaVid, first called Computer Magic Video | Confirmed by Wikipedia |
+| Released in 1982 | The 2001 write-up says 1982. Wikipedia gives no year. Other listings say 1981 |
+| Fewer than 20 copies, sold by mail order to MagiCard owners | Confirmed by Wikipedia |
+| Boxed copies have sold for 2,000 to 7,000 dollars | No source found. Wikipedia cites 3,000 dollars from 2003, and the 2001 write-up says the cartridge had no box |
+| It was a demonstration of what MagiCard could do | The 2001 write-up says so and cites nothing |
+| A 160 by 192 version was made in 2015 by independent developers | Matches ZackAttack's demo. The thread shows one author |
+
+## 6. From the AI model's memory, not looked up
+
+Nothing in this list has a source yet. Each needs one before it is repeated in public.
+
+- The TIA's limits: 20 playfield bits a side, the bit order of PF0, PF1 and PF2, six sprite copies making 48 pixels, 76 CPU cycles a scanline, 262 scanlines a frame.
+- The console's 128 bytes of RAM, and the Superchip adding 128 with separate read and write addresses.
+- The dates in the RAM table: Superchip 1983, E7 1983, Harmony 2009.
+- The TIA's sound: two voices, 32 pitches, 16 volume levels, and that its pitches are out of tune.
+- "Soup" as Life hobbyists' term for a random starting field.
+- The 2600 being a second-generation console.
+- Still Life as a 2005 adventure game, and Glider as a 1988 Macintosh game.

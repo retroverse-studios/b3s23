@@ -13,3 +13,6 @@ __pycache__/
 
 # emulator state
 .gopher2600/
+
+# Gopher2600, built locally by shared/tools/get-gopher2600.sh
+.tools/

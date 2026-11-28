@@ -106,6 +106,30 @@ If the author is found and agrees, it can come back.
 
 Some of Michael's other Atari work is not public. This repository does not name it or link to it. Stella's Evolution is public and is named.
 
+## 15. Build the first cartridge in the order the review proposed
+
+**Status:** Accepted, 2026-11-28. "Lets build the game, in order recommended."
+
+Done the same day, in `games/01-b3s23`: the kernel, then the engine running in the gaps, then the cursor and controls, then patterns, edges and sound. Its `SPEC.md` describes it as built, and every check in it passes.
+
+## 16. The controls
+
+**Status:** Proposed, 2026-11-28. Michael played it in Stella the same day, placed cells and ran them, and reported "Working well." He has not said yes to the controls as such.
+
+Joystick and fire edit. RESET runs and pauses, SELECT steps through the patterns. The left difficulty switch chooses walls, as decision 3 proposed. The right difficulty switch at A makes RESET run one generation, which is how the cartridge steps without a second button.
+
+## 17. A reflected playfield, with PF2 written on cycle 48
+
+**Status:** Proposed, 2026-11-28.
+
+The engine's byte order was chosen for a reflected playfield, and a reflected playfield can show different halves only if the right PF2 lands on exactly cycle 48. The 2013 program does the same. Gate 5 checks the cycle on every line, and a test card in Gopher2600 shows all 576 cells where they belong. A real console has not been tried, and it should be before a release.
+
+## 18. The picture is on from line 52 to 228
+
+**Status:** Proposed, 2026-11-28.
+
+The status strip and the grid need 177 lines. The other 85 lines of the frame run the engine, which gives 12.8 generations a second. The frame is 262 lines like any other. Televisions see black in the extra blank lines.
+
 ## Not yet decided
 
 - A score for the solo game. The review's section 6 proposes one.

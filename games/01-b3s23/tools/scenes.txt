@@ -1,0 +1,78 @@
+# Gate 6 scenes for B3/S23. See shared/tools/scenes.py.
+# Frame numbers count from power-on in Gopher2600. The game starts on
+# the acorn, in edit mode, with the cursor at column 16, row 9. The
+# cursor shows 24 frames in 32. P0PRO is the left difficulty at A: walls.
+
+# power-on: the acorn, the cursor, the count at 0
+[edit-acorn]
+BREAK FR 70
+RUN
+
+# RESET at frame 30, then 150 frames of the acorn running, edges wrapping
+[run-acorn]
+BREAK FR 30
+RUN
+PANEL HOLD RESET
+STEP FRAME
+PANEL RELEASE RESET
+BREAK FR 180
+RUN
+
+# the pulsar, pattern 3, with walls, after 100 frames
+[walls-pulsar]
+BREAK FR 30
+RUN
+PANEL SET P0PRO
+PANEL HOLD SELECT
+STEP FRAME
+PANEL RELEASE SELECT
+STEP FRAME
+PANEL HOLD SELECT
+STEP FRAME
+PANEL RELEASE SELECT
+STEP FRAME
+PANEL HOLD SELECT
+STEP FRAME
+PANEL RELEASE SELECT
+STEP FRAME
+PANEL HOLD RESET
+STEP FRAME
+PANEL RELEASE RESET
+BREAK FR 140
+RUN
+
+# soup, pattern 7, in black and white, in edit mode
+[bw-soup-edit]
+BREAK FR 30
+RUN
+PANEL SET BW
+PANEL HOLD SELECT
+STEP FRAME
+PANEL RELEASE SELECT
+STEP FRAME
+PANEL HOLD SELECT
+STEP FRAME
+PANEL RELEASE SELECT
+STEP FRAME
+PANEL HOLD SELECT
+STEP FRAME
+PANEL RELEASE SELECT
+STEP FRAME
+PANEL HOLD SELECT
+STEP FRAME
+PANEL RELEASE SELECT
+STEP FRAME
+PANEL HOLD SELECT
+STEP FRAME
+PANEL RELEASE SELECT
+STEP FRAME
+PANEL HOLD SELECT
+STEP FRAME
+PANEL RELEASE SELECT
+STEP FRAME
+PANEL HOLD SELECT
+STEP FRAME
+PANEL RELEASE SELECT
+STEP FRAME
+BREAK FR 70
+RUN

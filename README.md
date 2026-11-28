@@ -4,17 +4,18 @@ Conway's Game of Life for the Atari 2600, on a plain 4K cartridge with no extra 
 
 The name is the rule: a cell is born on 3 neighbours and survives on 2 or 3.
 
-**Status, 2026-11-28:** a feasibility review and two tested engines. No game yet.
+**Status, 2026-11-28:** the first cartridge plays, in Stella and in the test tools. It has not been run on a real console.
 
 ## What exists
 
+- **The cartridge**, in `games/01-b3s23`. Draw cells with a cursor or pick one of nine patterns, then run. 32 by 18 cells, 12.8 generations a second, edges that wrap or walls, a note after every generation. `games/01-b3s23/SPEC.md` has the controls and how it works.
 - An engine for one colour. It runs a 32 by 18 grid in the console's own 128 bytes of RAM at 12 generations a second.
 - An engine for two colours, for a red against blue game. It runs a 16 by 20 board in the same 128 bytes at 7.5 generations a second.
 - In both, a console switch chooses whether the edges wrap or are walls.
 - A review of what the hardware allows, what others have built, and which cartridges are worth building.
 - A history of Life on the 2600, with credits, and a list of every source.
 
-Neither engine has a display kernel yet, so there is nothing to play.
+The two-colour engine has no cartridge yet.
 
 ## Read these
 
@@ -34,16 +35,32 @@ docs/
   history.md                 Life since 1970, Life on the 2600 since 1981, and what this project owes
   sources.md                 every source, and how each was read
   img/display-modes.png      what each display mode covers on a television
+games/
+  01-b3s23/                  the first cartridge: SPEC.md, src/, tools/, Makefile
   reference/
     engine-spike/            the two engines, the programs that measure them, the script that draws the picture
     video-life/              a script that measures how CommaVid's Video Life draws its grid. The ROM is not here
 shared/
+  frame.inc, pos.inc,        the frame, positioning, and six digits of text
+  text48.inc, font.inc
   tools/vcs.py               a headless 2600 with a cycle-exact 6507
+  tools/gates.py             gates 1 to 5: size, opcodes, memory, frame shape, write timing
+  tools/scenes.py            gate 6: pictures from Gopher2600
 ```
 
-`shared/tools/vcs.py` comes unchanged from Michael's other Atari work. It began as `headless.py` in [Stella's Evolution](https://github.com/retroverse-studios/stellas-evolution).
+The files in `shared/` come from Michael's other Atari work, with small changes. `vcs.py` began as `headless.py` in [Stella's Evolution](https://github.com/retroverse-studios/stellas-evolution).
 
-There is no `games/` folder yet. It appears when work on the first cartridge starts.
+## Playing it
+
+```
+cd games/01-b3s23
+make            # builds build/b3s23.bin and runs every check that needs no person
+make run        # opens it in Stella
+```
+
+The joystick moves the cursor and fire flips a cell. RESET runs and pauses, and SELECT picks the next pattern. The left difficulty switch at A turns the edges into walls. The right one at A makes RESET run one generation at a time.
+
+`make pictures` renders the test card and four scenes in Gopher2600 and compares them with the approved ones. It needs Gopher2600 in `.tools/`, which `shared/tools/get-gopher2600.sh` builds.
 
 ## Checking the claims
 
@@ -79,7 +96,7 @@ The docs describe it, and give its speed as read from its source. Nobody has tim
 
 ## How this is made
 
-The idea is Michael Borck's. A generative AI model wrote the feasibility review, the two engines and their tests on 2026-11-28, at his direction. He has not reviewed the code yet.
+The idea is Michael Borck's. A generative AI model wrote the feasibility review, the two engines, the cartridge and their tests on 2026-11-28, at his direction. He has not reviewed the code yet.
 
 ## Licence
 

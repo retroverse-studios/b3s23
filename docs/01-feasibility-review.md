@@ -8,6 +8,8 @@ Written 2026-11-28, before any game code. It answers the questions in `00-origin
 
 **And once more** after Video Life's ROM was run and its grid measured. Sections 3, 4, 7 and 9 changed.
 
+**Since then** the first cartridge has been built, in `games/01-b3s23`. Its `SPEC.md` has the measurements as built: 12.8 generations a second where this review estimated 12. The review is left as it was otherwise.
+
 The facts in here are not equally good, so each kind is marked.
 
 - Measured facts come from running code in this repository. `docs/reference/engine-spike` reproduces them.

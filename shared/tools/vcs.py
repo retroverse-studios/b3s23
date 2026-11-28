@@ -20,7 +20,7 @@ passed is not noticed by the TIA model, because there is none. That is why
 every TIA write is logged with the scanline and cycle it lands on, and the
 gates compare those cycles with each kernel's table of windows.
 
-Conventions, shared with docs/03-engine-spec.md:
+Conventions:
 - A write "lands at cycle L" when the instruction that makes it ends L
   cycles after the start of the scanline. L runs 1 to 76. After
   `sta WSYNC`, the next `sta HMOVE` lands at 3.

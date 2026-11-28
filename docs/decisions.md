@@ -130,6 +130,28 @@ The engine's byte order was chosen for a reflected playfield, and a reflected pl
 
 The status strip and the grid need 177 lines. The other 85 lines of the frame run the engine, which gives 12.8 generations a second. The frame is 262 lines like any other. Televisions see black in the extra blank lines.
 
+## 19. Red v Blue next, and resolution options after
+
+**Status:** Accepted, 2026-11-28. Michael chose "Red v Blue first" when asked whether chunky resolutions in cartridge 1, a fine-grid cartridge or Red v Blue should come next. He had expected selectable resolutions from the start; the review had proposed resolution as a difference between cartridges, and that was not flagged clearly enough. Resolution options remain wanted.
+
+## 20. Red v Blue is its own plain 4K cartridge
+
+**Status:** Proposed, 2026-11-28. Settles decision 5's open question.
+
+`games/02-red-v-blue`. Its engine, kernel and two-player controls would not fit beside cartridge 1's in one 4K ROM.
+
+## 21. The duel's rules
+
+**Status:** Proposed, 2026-11-28. Fills in decision 4.
+
+10 cells each to set up, each player in their own half. 3 drops to start the run. A drop lands at the end of the generation it was asked for, on an empty cell, anywhere. One more drop every 32 generations for a player with cells, up to 9. 240 generations, then the bigger population wins. Every number is a constant in `src/main.asm`, waiting for players.
+
+## 22. Big cells in cartridge 1, chosen by pattern
+
+**Status:** Proposed, 2026-11-28. Michael asked for resolution options and chose Red v Blue first; this follows it.
+
+A 16 by 9 grid of big cells, 8 pixels by 18 lines, beside the 32 by 18 one in the same 4K cartridge. SELECT steps through the small-cell patterns and then the big-cell ones, so the resolution comes with the pattern and no new control is needed. Big cells run at 15 generations a second, held there on purpose. Finer grids still need a cartridge with extra RAM.
+
 ## Not yet decided
 
 - A score for the solo game. The review's section 6 proposes one.

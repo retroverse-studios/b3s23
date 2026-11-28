@@ -1,6 +1,7 @@
 ; patterns.inc: made by tools/make_patterns.py. Do not edit.
 
-NPATTERNS = 9
+NPATTERNS = 14      ; small cells, then big
+NSMALL = 9
 
 Pat0                            ; acorn, 7 cells
         .byte $1D,$20,$21,$80,$25,$30,$26,$E0,$FF
@@ -27,15 +28,34 @@ Pat7                            ; soup, random cells
         .byte $FE
 Pat8                            ; blank, 0 cells
         .byte $FF
-Pat9                            ; testcard, 66 cells
+Pat9                            ; big glider, 5 cells
+        .byte $02,$20,$04,$10,$06,$70,$FF
+Pat10                            ; big oscillators, 17 cells
+        .byte $02,$71,$03,$C0,$04,$03,$05,$80,$09,$18,$0B,$18
+        .byte $0D,$06,$0F,$06,$FF
+Pat11                            ; big r-pentomino, 5 cells
+        .byte $07,$C0,$08,$01,$09,$80,$0B,$80,$FF
+Pat12                            ; big soup, random cells
+        .byte $FE
+Pat13                            ; big blank, 0 cells
+        .byte $FF
+Pat14                            ; testcard, 66 cells
         .byte $00,$FF,$01,$FF,$02,$FF,$03,$FF,$09,$80,$0E,$80
         .byte $11,$80,$12,$80,$14,$80,$17,$80,$18,$01,$19,$01
         .byte $1E,$01,$1F,$01,$24,$80,$28,$08,$2D,$01,$31,$10
         .byte $36,$10,$3A,$01,$3F,$08,$43,$80,$44,$AA,$45,$55
         .byte $46,$AA,$47,$55,$FF
+Pat15                            ; big testcard, 30 cells
+        .byte $00,$FF,$01,$FF,$04,$01,$05,$80,$06,$80,$07,$01
+        .byte $08,$10,$0B,$08,$10,$AA,$11,$AA,$FF
 
-PatLo   .byte <Pat0,<Pat1,<Pat2,<Pat3,<Pat4,<Pat5,<Pat6,<Pat7,<Pat8,<Pat9
-PatHi   .byte >Pat0,>Pat1,>Pat2,>Pat3,>Pat4,>Pat5,>Pat6,>Pat7,>Pat8,>Pat9
+PatLo   .byte <Pat0,<Pat1,<Pat2,<Pat3,<Pat4,<Pat5,<Pat6,<Pat7,<Pat8,<Pat9,<Pat10,<Pat11,<Pat12,<Pat13,<Pat14,<Pat15
+PatHi   .byte >Pat0,>Pat1,>Pat2,>Pat3,>Pat4,>Pat5,>Pat6,>Pat7,>Pat8,>Pat9,>Pat10,>Pat11,>Pat12,>Pat13,>Pat14,>Pat15
+
+; big cells to display bytes: a nibble, each bit doubled. Dbl keeps
+; the order (the leftmost cell in bit 7), DblRev reverses it (bit 0)
+Dbl     .byte $00,$03,$0C,$0F,$30,$33,$3C,$3F,$C0,$C3,$CC,$CF,$F0,$F3,$FC,$FF
+DblRev  .byte $00,$C0,$30,$F0,$0C,$CC,$3C,$FC,$03,$C3,$33,$F3,$0F,$CF,$3F,$FF
 
 ; one mask per column, for the cursor
 CellMask

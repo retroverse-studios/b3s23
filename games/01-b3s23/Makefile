@@ -28,6 +28,10 @@ build/testcard.bin: $(SRC) src/patterns.inc
 	@mkdir -p build
 	$(DASM) -DTESTCARD=1 -obuild/testcard.bin -lbuild/testcard.lst -sbuild/testcard.sym
 
+build/bigcard.bin: $(SRC) src/patterns.inc
+	@mkdir -p build
+	$(DASM) -DBIGCARD=1 -obuild/bigcard.bin -lbuild/bigcard.lst -sbuild/bigcard.sym
+
 # The game's own checks: patterns, generations against a reference, controls.
 life: $(ROM)
 	$(PY) tools/check_life.py $(ROM) $(SYM)
@@ -40,8 +44,9 @@ quick: $(ROM)
 	$(GATES) --frames 1000 --seeds 4
 
 # Gate 6: pictures from Gopher2600. The test card is checked cell by cell.
-pictures: $(ROM) build/testcard.bin
+pictures: $(ROM) build/testcard.bin build/bigcard.bin
 	$(PY) tools/check_picture.py build/testcard.bin build/testcard.sym
+	$(PY) tools/check_picture.py build/bigcard.bin build/bigcard.sym --big
 	$(PY) $(SHARED)/tools/scenes.py --rom $(ROM) --scenes tools/scenes.txt --out build/scenes
 
 run: $(ROM)

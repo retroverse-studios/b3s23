@@ -27,7 +27,13 @@ from PIL import Image  # noqa: E402
 
 rom = os.path.abspath(sys.argv[1])
 sym = symbols(sys.argv[2])
-cells = mp.cells(mp.TESTCARD)
+BIG = "--big" in sys.argv
+if BIG:                                 # 16 x 9 cells, 8 pixels by 18 lines
+    cells = mp.cells(mp.BIG_TESTCARD)
+    NROWS, NCOLS, CWID, CHT, CURSOR = mp.CROWS, mp.CCOLS, 8, 18, (0, 0)
+else:
+    cells = mp.cells(mp.TESTCARD)
+    NROWS, NCOLS, CWID, CHT, CURSOR = mp.ROWS, mp.COLS, 4, 9, (16, 9)
 fails = 0
 
 
@@ -47,13 +53,14 @@ def shot(frame_no):
 print(f"check_picture: {sys.argv[1]}")
 img, top, total = shot(70)
 os.makedirs("build/scenes", exist_ok=True)
-img.resize((img.size[0] * 4, img.size[1] * 4), Image.NEAREST).save("build/scenes/testcard-x4.png")
+img.resize((img.size[0] * 4, img.size[1] * 4), Image.NEAREST).save(
+    f"build/scenes/{'bigcard' if BIG else 'testcard'}-x4.png")
 px = img.load()
 say("Gopher2600 counts 262 lines in the frame", total == 262, f"{total}")
 
-cell_col = px[16 + 2, next(y for y in range(img.size[1]) if px[18, y] not in (px[0, 0],) and
-                           px[18, y] == px[16 + 4 * 31 + 2, y])]
-ys = [y for y in range(img.size[1]) if px[18, y] == cell_col]
+X_RIGHT = 16 + 4 * 31 + 2              # row 0 is full in both cards; the cursor is at the left
+cell_col = px[X_RIGHT, next(y for y in range(img.size[1]) if y > 40 and px[X_RIGHT, y] != px[0, 0])]
+ys = [y for y in range(img.size[1]) if px[X_RIGHT, y] == cell_col]
 y0 = ys[0]
 print(f"        the grid's first line is picture line {y0}, scanline {y0 + top}")
 strip = next(y for y in range(img.size[1]) if any(px[x, y] not in (px[0, 0], cell_col) for x in range(160)))
@@ -61,38 +68,40 @@ say("the grid starts 12 lines below the first line of digits, as the kernel coun
     f"{y0 - strip}")
 
 wrong = []
-for r in range(mp.ROWS):
-    y = y0 + 9 * r + 4
-    for c in range(mp.COLS):
-        lit = [px[16 + 4 * c + k, y] == cell_col for k in range(4)]
+for r in range(NROWS):
+    y = y0 + CHT * r + CHT // 2
+    for c in range(NCOLS):
+        if BIG and (r, c) == (CURSOR[1], CURSOR[0]):
+            continue                    # under the cursor
+        lit = [px[16 + CWID * c + k, y] == cell_col for k in range(CWID)]
         want = (r, c) in cells
-        if lit != [want] * 4:
+        if lit != [want] * CWID:
             wrong.append(f"row {r} column {c}: {''.join('#' if v else '.' for v in lit)}")
-say(f"all {mp.ROWS * mp.COLS} cells show as the test card draws them, four pixels each",
+say(f"all the cells show as the test card draws them, {CWID} pixels each",
     not wrong, "; ".join(wrong[:6]))
 
-outside = [(x, y) for y in range(y0, y0 + 162) for x in list(range(16)) + list(range(144, 160))
+outside = [(x, y) for y in range(y0, y0 + NROWS * CHT) for x in list(range(16)) + list(range(144, 160))
            if px[x, y] == cell_col]
 say("nothing in the cell colour outside the grid, with the edges wrapping", not outside,
     f"{len(outside)} pixels, first {outside[:3]}")
 
 heights = []
 for (r, c) in sorted(cells):
-    if (r - 1, c) in cells or (r + 1, c) in cells:
-        continue                        # a lit neighbour above or below joins on
-    x = 16 + 4 * c + 1
-    run = [y for y in range(y0 + 9 * r - 2, y0 + 9 * r + 11) if px[x, y] == cell_col]
-    heights.append((len(run), run[0] - (y0 + 9 * r) if run else None))
-say("every cell is nine lines tall, on its own nine lines", set(heights) == {(9, 0)},
+    if (r - 1, c) in cells or (r + 1, c) in cells or (BIG and (r, c) == (CURSOR[1], CURSOR[0])):
+        continue                        # a lit neighbour above or below joins on; or the cursor
+    x = 16 + CWID * c + 1
+    run = [y for y in range(y0 + CHT * r - 2, y0 + CHT * r + CHT + 2) if px[x, y] == cell_col]
+    heights.append((len(run), run[0] - (y0 + CHT * r) if run else None))
+say(f"every cell is {CHT} lines tall, on its own lines", set(heights) == {(CHT, 0)},
     f"{sorted(set(heights))}")
 
-cx, cy = 16, 9                          # where the cursor starts
+cx, cy = CURSOR                          # where the cursor starts
 red = None
 for frame_no in (70, 74, 78, 82):
     img2, _, _ = shot(frame_no) if frame_no != 70 else (img, top, total)
     p2 = img2.load()
     bg = p2[0, 0]
-    pts = [(x, y) for y in range(y0, y0 + 162) for x in range(160)
+    pts = [(x, y) for y in range(y0, y0 + NROWS * CHT) for x in range(160)
            if p2[x, y] not in (bg, cell_col)]
     if pts:
         red = pts
@@ -100,9 +109,9 @@ for frame_no in (70, 74, 78, 82):
 if red:
     xs = sorted({x for x, _ in red})
     rows = sorted({y for _, y in red})
-    say(f"the cursor covers column {cx}: x {16 + 4 * cx} to {19 + 4 * cx}", xs == list(range(16 + 4 * cx, 20 + 4 * cx)),
-        f"x {xs[0]} to {xs[-1]}")
-    say(f"and the nine lines of row {cy}", rows == list(range(y0 + 9 * cy, y0 + 9 * cy + 9)),
+    say(f"the cursor covers column {cx}: x {16 + CWID * cx} to {15 + CWID * (cx + 1)}",
+        xs == list(range(16 + CWID * cx, 16 + CWID * (cx + 1))), f"x {xs[0]} to {xs[-1]}")
+    say(f"and the {CHT} lines of row {cy}", rows == list(range(y0 + CHT * cy, y0 + CHT * (cy + 1))),
         f"lines {rows[0] - y0} to {rows[-1] - y0} of the grid")
 else:
     say("the cursor shows in at least one of four frames", False)

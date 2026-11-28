@@ -155,7 +155,10 @@ GenStart
 ; calls deep: GenUnit, then HSum.
         SUBROUTINE
 GenUnit
-        lda rowoff
+        lda mode
+        beq .small
+        jmp BigUnit
+.small  lda rowoff
         bpl .row
         jmp GenStart
 .row    clc
@@ -195,7 +198,7 @@ I       SET I+1
         sta rowoff
         cmp #GRIDSZ
         bne .rts
-        ; the generation is done
+GenDone                         ; the generation is done; BigUnit ends here too
         lda #$FF
         sta rowoff
         sed

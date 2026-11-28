@@ -165,8 +165,9 @@ def random_inputs(seed, n):
         elif kind < 0.22:
             seg = (q.randint(1, 5), dict(base, reset=True, select=True))
         else:
-            stick = q.choice(["", "", "L", "R", "U", "D", "UL", "UR", "DL", "DR", "LR"])
-            seg = (q.randint(1, 90), dict(base, stick=stick, fire=q.random() < 0.4))
+            sticks = ["", "", "L", "R", "U", "D", "UL", "UR", "DL", "DR", "LR"]
+            seg = (q.randint(1, 90), dict(base, stick=q.choice(sticks), fire=q.random() < 0.4,
+                                          stick1=q.choice(sticks), fire1=q.random() < 0.4))
         out.append(seg)
         f += seg[0]
     return out

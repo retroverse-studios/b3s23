@@ -23,24 +23,28 @@
 Grid                            ; 35 of line 64
         lda #CURSOR_COL         ; 37
         sta COLUP0              ; 40
-        lda #$20                ; 42  missile 0 four pixels wide
-        sta NUSIZ0              ; 45
-        lda pfCol               ; 48
-        sta COLUPF              ; 51  the playfield is all 0 on this line
-        lda #9                  ; 53
-        sta lineCnt             ; 56
-        ldy #0                  ; 58
-        bit SWCHB               ; 62
-        bvc .noWall             ; 64 / 65
-        dey                     ; 66  $FF: walls
-.noWall ldx #ENAM0              ; 68
-        txs                     ; 70  php now writes ENAM0
-        ldx #0                  ; 72
-        sta WSYNC               ; 75
+        lda pfCol               ; 43
+        sta COLUPF              ; 46  the playfield is all 0 on this line
+        ldy #0                  ; 48
+        bit SWCHB               ; 52
+        bvc .noWall             ; 54 / 55
+        dey                     ; 56  $FF: walls
+.noWall ldx #ENAM0              ; 58
+        txs                     ; 60  php now writes ENAM0
+        sta WSYNC               ; 63
                                 ; ---- line 65: the top wall, or nothing
         sty PF0                 ; 3   PF0 stays as the side walls
         sty PF1                 ; 6
         sty PF2                 ; 9
+        ldx mode                ; 12
+        lda NusizTab,x          ; 16  the cursor's width: ENAM0 is off here
+        sta NUSIZ0              ; 19
+        lda RowLines,x          ; 23  9 lines a row, or 18 for big cells
+        sta lineCnt             ; 26
+        ldx #0                  ; 28
+        lda mode                ; 31
+        beq GridLine            ; 33 / 34
+        jmp BigLine             ; 37
 GridLine
         sta WSYNC
                                 ; ---- lines 66 to 227
@@ -92,3 +96,37 @@ GridSame
         jmp GridLine            ; 51
 GridEnd
         SAME_PAGE GridLine, GridEnd
+
+; The big-cell grid: the same line, 18 lines a row, display rows 0, 2 ... 16.
+BigLine
+        sta WSYNC
+        lda grid+0,x            ; 4
+        sta PF1                 ; 7
+        lda grid+1,x            ; 11
+        sta PF2                 ; 14
+        cpx curRow              ; 17
+        php                     ; 20
+        pla                     ; 24
+        ldy grid+3,x            ; 28
+        lda grid+2,x            ; 32
+        dec lineCnt             ; 37
+        bne .bsame              ; 39 / 40
+        sty PF1                 ; 42
+        bit $80                 ; 45
+        sta PF2                 ; 48
+        txa                     ; 50
+        clc                     ; 52
+        adc #8                  ; 54  two display rows on
+        tax                     ; 56
+        lda #18                 ; 58
+        sta lineCnt             ; 61
+        cpx #GRIDSZ             ; 63
+        bne BigLine             ; 66 taken, 65 at the end
+        jmp GridBottom          ; 68
+BigSame
+.bsame  sty PF1                 ; 43
+        nop                     ; 45
+        sta PF2                 ; 48
+        jmp BigLine             ; 51
+BigEnd
+        SAME_PAGE BigLine, BigEnd

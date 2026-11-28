@@ -17,6 +17,8 @@ KERNELS = {
     "grid setup": ("Grid", "GridLine", {
         "WSYNC": ANY, "COLUP0": ANY, "NUSIZ0": ANY, "COLUPF": ANY,
         "PF0": EARLY, "PF1": EARLY, "PF2": EARLY}),
+    "big grid": ("BigLine", "BigSame", {**GRID, "PF1": [(1, 27), (40, 59)]}),
+    "big grid, same row": ("BigSame", "BigEnd", GRID),
     "grid": ("GridLine", "GridBottom", GRID),
     "grid bottom": ("GridBottom", "GridSame", {
         "WSYNC": ANY, "ENAM0": EARLY, "PF0": EARLY, "PF1": EARLY, "PF2": EARLY}),
@@ -42,4 +44,9 @@ WALK = [
     (1, {"select": True}), (1, {}), (1, {"select": True}), (5, {}),   # soup
     (1, {"reset": True}), (600, {}),
     (60, {"bw": True}),
+    (1, {"select": True}), (1, {}), (1, {"select": True}), (1, {}),   # to the big glider
+    (1, {"select": True}), (5, {}),
+    (20, {"stick": "R"}), (1, {"fire": True}), (5, {}),
+    (1, {"reset": True}), (300, {"left_a": True}),
+    (1, {"fire": True}), (30, {}),
 ]

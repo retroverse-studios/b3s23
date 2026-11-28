@@ -68,7 +68,8 @@ sndVol  ds 1                    ; $F7
 pop     ds 1                    ; $F8  cells counted this generation, mod 256
 rng     ds 1                    ; $F9  8-bit LFSR, never 0
 flags   ds 1                    ; $FA  bit 7: what a held fire paints
-ramEnd                          ; $FB, and $FC-$FF for the stack
+mode    ds 1                    ; $FB  0 small cells, 1 big cells
+ramEnd                          ; $FC-$FF: the stack
 
 tA      = t1                    ; the engine's row-sum temporaries
 tX      = tq
@@ -102,9 +103,9 @@ ptr     = hB                    ; LoadPattern's pointer
         SEG code
         ORG $F000
 
-; The grid kernel and Text48 come first, so their loops sit inside page $F0.
+; The grid kernel comes first, so its loops sit inside page $F0. Text48
+; starts a page of its own, further on.
         include "kernel.inc"
-        include "text48.inc"
 
 Reset
         COLD_START
@@ -118,6 +119,9 @@ Reset
         lda #0                  ; pattern 0
         IFCONST TESTCARD
         lda #NPATTERNS          ; the test card sits after the patterns
+        ENDIF
+        IFCONST BIGCARD
+        lda #NPATTERNS+1        ; and the big-cell one after that
         ENDIF
         sta pattern
         jsr LoadPattern
@@ -138,14 +142,20 @@ MainLoop
         lda cursY
         asl
         asl
-        tax
+        ldy mode
+        beq .rowS
+        asl                     ; big cells: display row 2k
+.rowS   tax
 .hide   stx curRow
 
         ; missile 0 to the cursor's column
         lda cursX
         asl
         asl
-        adc #16+1               ; C is clear: cursX < 64
+        ldy mode
+        beq .colS
+        asl                     ; big cells are 8 pixels wide
+.colS   adc #16+1               ; C is clear: cursX < 32
         ldx #2
         jsr PosObject
         sta WSYNC
@@ -254,10 +264,11 @@ Logic
         jsr CellAddr
         eor grid,x
         sta grid,x
-        and CellMask,y          ; what the cell is now is what fire paints
+        and tp                  ; what the cell is now is what fire paints
         beq .clear
         lda #$80
 .clear  sta flags
+        jsr ShowCursorRow
         lda #31
         sta AUDF0
         lda #12
@@ -295,13 +306,15 @@ Logic
 .noD    asl
         bcs .noU
         dec cursY
-.noU    lda cursX
-        and #31
+.noU    ldx mode
+        lda cursX
+        and ColMask,x
         sta cursX
         lda cursY
         bpl .y1
-        lda #ROWS-1
-.y1     cmp #ROWS
+        lda RowCount,x
+        sbc #0                  ; C is clear here: the last row
+.y1     cmp RowCount,x
         bcc .y2
         lda #0
 .y2     sta cursY
@@ -315,24 +328,54 @@ Logic
         .byte $2C
 .set    ora grid,x
         sta grid,x
+        jmp ShowCursorRow
 .rts2   rts
 
 ; CellAddr: X = the cursor cell's grid offset, A = its mask, Y = cursX.
         SUBROUTINE
 CellAddr
+        ldy cursX
+        lda mode
+        bne .big
         lda cursY
         asl
         asl
         sta s0
-        lda cursX
+        tya
         lsr
         lsr
         lsr
         ora s0
         tax
-        ldy cursX
         lda CellMask,y
+        sta tp
         rts
+.big    lda cursY               ; big cells: X is the offset of cg from grid
+        asl
+        sta s0
+        tya
+        lsr
+        lsr
+        lsr
+        ora s0
+        clc
+        adc #cg-grid
+        tax
+        tya
+        and #7
+        tay
+        lda BigMask,y
+        sta tp
+        rts
+
+; ShowCursorRow: in big-cell mode, redraw the cursor's row after an edit.
+        SUBROUTINE
+ShowCursorRow
+        lda mode
+        beq .rts
+        lda cursY
+        jmp ShowRow
+.rts    rts
 
 ; LoadPattern: clear the grid and load pattern number `pattern`. Stops
 ; any generation and goes to edit mode with the count at 0.
@@ -342,15 +385,30 @@ LoadPattern
         sta state
         lda #$FF
         sta rowoff
-        ldx #GRIDSZ-1
+        ldx #GRIDSZ+CPLANE+CW-1 ; the display and the big state after it
         lda #0
         sta gen
         sta gen+1
         sta gen+2
+        sta mode
 .clr    sta grid,x
         dex
         bpl .clr
         ldx pattern
+        cpx #NSMALL
+        bcc .small
+        cpx #NPATTERNS          ; the small test card is small too
+        beq .small
+        inc mode                ; A is 0: mode was cleared below
+.small  ldy mode                ; keep the cursor on the grid
+        lda cursX
+        and ColMask,y
+        sta cursX
+        lda cursY
+        cmp RowCount,y
+        bcc .cy
+        lda #0
+.cy     sta cursY
         lda PatLo,x
         sta ptr
         lda PatHi,x
@@ -362,19 +420,32 @@ LoadPattern
 .next   lda (ptr),y
         cmp #$FF
         beq .done
-        tax
+        ldx mode                ; big patterns are offsets into cg
+        beq .off
+        clc
+        adc #cg-grid
+.off    tax
         iny
         lda (ptr),y
         iny
         sta grid,x
         bne .next               ; a pattern byte is never 0
-.done   rts
-.soup   ldx #GRIDSZ-1           ; each byte from the LFSR through a page of code
-.s      lda rng
-        lsr
-        bcc .t
-        eor #$B8
-.t      sta rng
+.done   lda mode
+        beq .rts
+        ldx #CROWS-1            ; big cells: double every row into the display
+.show   stx cQ                  ; not the stack: it has no byte to spare
+        txa
+        jsr ShowRow
+        ldx cQ
+        dex
+        bpl .show
+.rts    rts
+.soup   ldy rng                 ; each byte from a page of code, read at a stride
+        ldx mode                ; of 29 from where the LFSR says, then mixed with it
+        bne .bigSoup
+        ldx #GRIDSZ-1
+.s      tya
+        adc #29
         tay
         lda SoupSource,y
         eor rng
@@ -382,9 +453,26 @@ LoadPattern
         dex
         bpl .s
         rts
+.bigSoup
+        ldx #CPLANE-1
+.b      tya
+        adc #29
+        tay
+        lda SoupSource,y
+        eor rng
+        sta cg,x
+        dex
+        bpl .b
+        jmp .done               ; double it into the display
 
 ; ---------------------------------------------------------------------
         include "pos.inc"
+
+ColMask    .byte 31, 15
+RowCount   .byte ROWS, CROWS
+NusizTab   .byte $20, $30       ; the cursor 4 or 8 pixels wide
+RowLines   .byte 9, 18
+BigMask    .byte $80,$40,$20,$10,$08,$04,$02,$01
 
 ; one note per population, mod 8: A3 C4 D4 E4 A4 C5 D5 E5 on AUDC 12
 Notes   .byte 23,19,17,15,11,9,8,7
@@ -393,7 +481,9 @@ Notes   .byte 23,19,17,15,11,9,8,7
 
         ALIGN 256
 SoupSource                      ; any page of code will do
+        include "text48.inc"           ; first in the page, so its loops do not cross
         include "engine.inc"
+        include "big.inc"
 
         ALIGN 256
 PopCnt

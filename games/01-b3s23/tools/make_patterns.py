@@ -89,6 +89,41 @@ PATTERNS = [
 ]
 
 
+# Big cells: a 16 by 9 grid, each cell 8 pixels wide and 18 lines tall.
+# SELECT reaches these after the small-cell patterns. Their state is 2 bytes
+# a row, cg in the ROM, leftmost cell in bit 7 of both bytes.
+CROWS, CCOLS, CW = 9, 16, 2
+BIG = [
+    ("big glider", [(1, 1, """
+.#.
+..#
+###
+""")]),
+    ("big oscillators", [(1, 1, """
+###
+"""), (1, 6, """
+.###
+###.
+"""), (4, 11, """
+##..
+##..
+..##
+..##
+""")]),
+    ("big r-pentomino", [(3, 7, """
+.##
+##.
+.#.
+""")]),
+    ("big soup", []),
+    ("big blank", []),
+]
+BIG_SOUP = "big soup"
+# the big-cell test card: every row tests something
+BIG_TESTCARD_ROWS = {0: range(16), 2: [7, 8], 3: [0, 15], 4: [3], 5: [12], 8: range(0, 16, 2)}
+BIG_TESTCARD = "big testcard"
+
+
 # The test card, built in only with -DTESTCARD, as pattern NPATTERNS.
 # Every row tests something about how the bytes reach the screen.
 TESTCARD_ROWS = {
@@ -111,8 +146,24 @@ def bit_of(col):
     return byte, (0x80 >> k) if byte % 2 == 0 else (1 << k)
 
 
+def is_big(name):
+    return name in dict(BIG) or name == BIG_TESTCARD
+
+
 def cells(name):
-    """The set of (row, column) a pattern loads as."""
+    """The set of (row, column) a pattern loads as, on its own grid."""
+    if name == BIG_TESTCARD:
+        return {(r, c) for r, cs in BIG_TESTCARD_ROWS.items() for c in cs}
+    if is_big(name):
+        out = set()
+        for top, left, pic in dict(BIG)[name]:
+            for r, line in enumerate(pic.strip("\n").split("\n")):
+                for c, ch in enumerate(line):
+                    if ch == "#":
+                        out.add((top + r, left + c))
+        for r, c in out:
+            assert 0 <= r < CROWS and 0 <= c < CCOLS, (name, r, c)
+        return out
     if name == TESTCARD:
         return {(r, c) for r, cs in TESTCARD_ROWS.items() for c in cs}
     out = set()
@@ -134,9 +185,35 @@ def pack(cellset):
     return grid
 
 
+def cbit_of(col):
+    """(byte in the row, mask) for a big-cell column."""
+    return col >> 3, 0x80 >> (col & 7)
+
+
+def cpack(cellset):
+    out = bytearray(CROWS * CW)
+    for r, c in cellset:
+        byte, mask = cbit_of(c)
+        out[r * CW + byte] |= mask
+    return out
+
+
+def expand(cellset):
+    """The small-cell display a big-cell pattern draws: each big cell is two
+    columns of display row 2r. The odd display rows are not drawn."""
+    return {(2 * r, 2 * c + k) for r, c in cellset for k in (0, 1)}
+
+
 def table(name):
-    if name == SOUP:
+    if name in (SOUP, BIG_SOUP):
         return [0xFE]
+    if is_big(name):
+        grid = cpack(cells(name))
+        out = []
+        for off, v in enumerate(grid):
+            if v:
+                out += [off, v]
+        return out + [0xFF]
     grid = pack(cells(name))
     out = []
     for off, v in enumerate(grid):
@@ -146,17 +223,26 @@ def table(name):
 
 
 def main():
+    names = all_names()
     lines = ["; patterns.inc: made by tools/make_patterns.py. Do not edit.", "",
-             f"NPATTERNS = {len(PATTERNS)}", ""]
-    for i, name in enumerate([n for n, _ in PATTERNS] + [TESTCARD]):
+             f"NPATTERNS = {len(PATTERNS) + len(BIG)}      ; small cells, then big",
+             f"NSMALL = {len(PATTERNS)}", ""]
+    for i, name in enumerate(names):
         data = table(name)
-        lines.append(f"Pat{i}                            ; {name}, {len(cells(name)) if name != SOUP else 'random'} cells")
+        lines.append(f"Pat{i}                            ; {name}, {len(cells(name)) if name not in (SOUP, BIG_SOUP) else 'random'} cells")
         for k in range(0, len(data), 12):
             lines.append("        .byte " + ",".join(f"${b:02X}" for b in data[k:k + 12]))
     lines.append("")
-    n = len(PATTERNS) + 1
+    n = len(names)
     lines.append("PatLo   .byte " + ",".join(f"<Pat{i}" for i in range(n)))
     lines.append("PatHi   .byte " + ",".join(f">Pat{i}" for i in range(n)))
+    lines.append("")
+    dbl = [sum(3 << (6 - 2 * k) for k in range(4) if n & (8 >> k)) for n in range(16)]
+    rev = [sum(3 << (2 * k) for k in range(4) if n & (8 >> k)) for n in range(16)]
+    lines.append("; big cells to display bytes: a nibble, each bit doubled. Dbl keeps")
+    lines.append("; the order (the leftmost cell in bit 7), DblRev reverses it (bit 0)")
+    lines.append("Dbl     .byte " + ",".join(f"${v:02X}" for v in dbl))
+    lines.append("DblRev  .byte " + ",".join(f"${v:02X}" for v in rev))
     lines.append("")
     lines.append("; one mask per column, for the cursor")
     lines.append("CellMask")
@@ -164,8 +250,13 @@ def main():
     for k in range(0, COLS, 8):
         lines.append("        .byte " + ",".join(f"${m:02X}" for m in masks[k:k + 8]))
     open(sys.argv[1], "w").write("\n".join(lines) + "\n")
-    total = sum(len(table(n)) for n, _ in PATTERNS)
-    print(f"{len(PATTERNS)} patterns, {total} bytes of pattern data")
+    total = sum(len(table(n)) for n in names)
+    print(f"{len(names)} patterns and test cards, {total} bytes of pattern data")
+
+
+def all_names():
+    """Every table in ROM order: small, big, then the two test cards."""
+    return [n for n, _ in PATTERNS] + [n for n, _ in BIG] + [TESTCARD, BIG_TESTCARD]
 
 
 if __name__ == "__main__":

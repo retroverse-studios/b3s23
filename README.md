@@ -4,18 +4,18 @@ Conway's Game of Life for the Atari 2600, on a plain 4K cartridge with no extra 
 
 The name is the rule: a cell is born on 3 neighbours and survives on 2 or 3.
 
-**Status, 2026-11-28:** the first cartridge plays, in Stella and in the test tools. It has not been run on a real console.
+**Status, 2026-11-28:** two cartridges. The first plays, in Stella and in the test tools. The second, Red v Blue, passes every check but nobody has played it yet. Neither has run on a real console.
 
 ## What exists
 
-- **The cartridge**, in `games/01-b3s23`. Draw cells with a cursor or pick one of nine patterns, then run. 32 by 18 cells, 12.8 generations a second, edges that wrap or walls, a note after every generation. `games/01-b3s23/SPEC.md` has the controls and how it works.
+- **The cartridge**, in `games/01-b3s23`. Draw cells with a cursor or pick one of fourteen patterns, then run. 32 by 18 cells at 12.8 generations a second, or 16 by 9 big cells at 15, edges that wrap or walls, a note after every generation. `games/01-b3s23/SPEC.md` has the controls and how it works.
+- **Red v Blue**, in `games/02-red-v-blue`: two players, two joysticks, Immigration on a 16 by 20 board. Set up 10 cells each, then run for 240 generations with drops. Its `SPEC.md` has the rules, which are proposals.
 - An engine for one colour. It runs a 32 by 18 grid in the console's own 128 bytes of RAM at 12 generations a second.
 - An engine for two colours, for a red against blue game. It runs a 16 by 20 board in the same 128 bytes at 7.5 generations a second.
 - In both, a console switch chooses whether the edges wrap or are walls.
 - A review of what the hardware allows, what others have built, and which cartridges are worth building.
 - A history of Life on the 2600, with credits, and a list of every source.
 
-The two-colour engine has no cartridge yet.
 
 ## Read these
 
@@ -37,6 +37,7 @@ docs/
   img/display-modes.png      what each display mode covers on a television
 games/
   01-b3s23/                  the first cartridge: SPEC.md, src/, tools/, Makefile
+  02-red-v-blue/             the second, for two players, laid out the same way
   reference/
     engine-spike/            the two engines, the programs that measure them, the script that draws the picture
     video-life/              a script that measures how CommaVid's Video Life draws its grid. The ROM is not here

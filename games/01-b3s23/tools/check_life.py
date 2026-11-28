@@ -91,7 +91,9 @@ class UnitTimer:
         self.count = 0
         self.start = None
         self.done = []
-        g, ro = addr("grid"), addr("rowoff")
+        self.ram = []
+        g, ro, gc = addr("grid"), addr("rowoff"), addr("gen")
+        self.count_seen = bytes(self.m.ram[gc:gc + 3])
         step = self.m.step
 
         def timed():
@@ -102,8 +104,11 @@ class UnitTimer:
                 self.longest = max(self.longest, self.m.clk - self.start)
                 self.count += 1
                 self.start = None
-                if self.m.ram[ro] == 0xFF:
+                count = bytes(self.m.ram[gc:gc + 3])
+                if self.m.ram[ro] == 0xFF and count != self.count_seen:
+                    self.count_seen = count     # a unit that only waited is not a generation
                     self.done.append(bytes(self.m.ram[g:g + ROWS * W]))
+                    self.ram.append(bytes(self.m.ram))
         self.m.step = timed
 
 
@@ -175,6 +180,114 @@ say(f"the longest engine unit is {timer_longest} cycles; UNIT_TICKS allows {limi
 fps = sum(frames_per) / len(frames_per)
 print(f"        {total_gens} generations checked. {fps:.2f} frames a generation, "
       f"{60 / fps:.1f} generations a second")
+
+# 6. big cells
+CROWS, CCOLS, CW = mp.CROWS, mp.CCOLS, mp.CW
+CG = addr("ghost")                          # cg sits where the small engine keeps ghost
+
+
+def big_cells(r):
+    out = set()
+    for row in range(CROWS):
+        for c in range(CCOLS):
+            byte, mask = mp.cbit_of(c)
+            if r[CG + row * CW + byte] & mask:
+                out.add((row, c))
+    return out
+
+
+def shown(r):
+    """The small-cell cells on the display rows the big kernel draws."""
+    g = addr("grid")
+    return {(row, c) for (row, c) in unpack(r[g:g + ROWS * W]) if row % 2 == 0}
+
+
+def big_life(cells, walls):
+    n = {}
+    for (r, c) in cells:
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                if dr or dc:
+                    rr, cc = r + dr, c + dc
+                    if walls:
+                        if not (0 <= rr < CROWS and 0 <= cc < CCOLS):
+                            continue
+                    else:
+                        rr, cc = rr % CROWS, cc % CCOLS
+                    n[(rr, cc)] = n.get((rr, cc), 0) + 1
+    return {k for k, v in n.items() if v == 3 or (v == 2 and k in cells)}
+
+
+big_names = [n for n, _ in mp.BIG]
+first_big = len(names)
+bad = []
+run = fresh()
+for k, name in enumerate(big_names):
+    to_pattern(run, first_big + k)
+    r = bytes(run.m.ram)
+    got = big_cells(r)
+    if ram(run, "mode") != 1:
+        bad.append(f"{name}: mode {ram(run, 'mode')}")
+    elif name == mp.BIG_SOUP:
+        if not 30 < len(got) < 115:
+            bad.append(f"big soup has {len(got)} cells")
+    elif got != mp.cells(name):
+        bad.append(name)
+    if shown(r) != mp.expand(got):
+        bad.append(f"{name}: the display is not the big cells doubled")
+say(f"all {len(big_names)} big-cell patterns load as drawn, and the display shows them doubled", not bad,
+    ", ".join(bad))
+to_pattern(run, 0)
+say("SELECT goes back round to the small acorn", ram(run, "mode") == 0 and unpack(grid(run)) == mp.cells("acorn"))
+
+big_longest = 0
+for walls in (False, True):
+    mism = []
+    for k, name in enumerate(big_names):
+        if name == "big blank":
+            continue
+        run = fresh()
+        timer = UnitTimer(run)
+        to_pattern(run, first_big + k)
+        cells = big_cells(bytes(run.m.ram))
+        run.frame(reset=True, left_a=walls)
+        f0 = run.frames
+        while len(timer.ram) < 120 and run.frames - f0 < 2000:
+            run.frame(left_a=walls)
+        for i, r in enumerate(timer.ram[:120]):
+            cells = big_life(cells, walls)
+            if big_cells(r) != cells:
+                mism.append(f"{name}: generation {i + 1}")
+                break
+            if shown(r) != mp.expand(cells):
+                mism.append(f"{name}: generation {i + 1} shown wrong")
+                break
+        if len(timer.ram) < 120:
+            mism.append(f"{name}: only {len(timer.ram)} generations")
+        big_longest = max(big_longest, timer.longest)
+        bfps = (run.frames - f0) / max(len(timer.ram), 1)
+    say(f"120 big-cell generations of each pattern equal the reference and show doubled, edges "
+        f"{'as walls' if walls else 'wrapping'}", not mism, "; ".join(mism[:4]))
+say(f"the longest big-cell unit is {big_longest} cycles; UNIT_TICKS allows {limit}", 0 < big_longest <= limit)
+print(f"        big cells: {bfps:.2f} frames a generation, {60 / bfps:.1f} generations a second")
+
+run = fresh()
+to_pattern(run, first_big + big_names.index("big blank"))
+cx, cy = ram(run, "cursX"), ram(run, "cursY")
+run.frame(stick="R")
+for _ in range(3):
+    run.frame()
+run.frame(fire=True)
+run.frame()
+r = bytes(run.m.ram)
+say("in big cells, the stick moves one big cell and fire sets it, on the display too",
+    big_cells(r) == {(cy, (cx + 1) % 16)} and shown(r) == mp.expand({(cy, (cx + 1) % 16)}),
+    f"{sorted(big_cells(r))}")
+for _ in range(40):
+    run.frame(stick="R")
+for _ in range(40):
+    run.frame(stick="D")
+say("and the cursor wraps at 16 columns and 9 rows", ram(run, "cursX") < 16 and ram(run, "cursY") < 9)
 
 # 5. controls
 run = fresh()

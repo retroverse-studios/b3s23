@@ -1,0 +1,57 @@
+# Gate 6 scenes for Red v Blue. See shared/tools/scenes.py.
+# Each scene sets up the same board by POKE at frame 30: a red R-pentomino
+# on the left and a blue one, mirrored, on the right. popL and popL+1
+# ($F5, $F6) are set to 5 to match. Cursors show in setup 24 frames in 32.
+
+# setting up, both cursors showing
+[setup]
+BREAK FR 30
+RUN
+POKE $0090 $18
+POKE $0092 $0C
+POKE $0094 $08
+POKE $00BB $18
+POKE $00BD $0C
+POKE $00BF $08
+POKE {popL} $05
+POKE $00F6 $05
+BREAK FR 70
+RUN
+
+# RESET at frame 30, then 370 frames of the duel
+[running]
+BREAK FR 30
+RUN
+POKE $0090 $18
+POKE $0092 $0C
+POKE $0094 $08
+POKE $00BB $18
+POKE $00BD $0C
+POKE $00BF $08
+POKE {popL} $05
+POKE $00F6 $05
+PANEL HOLD RESET
+STEP FRAME
+PANEL RELEASE RESET
+BREAK FR 400
+RUN
+
+# the end: the generation count set to 238 after RESET, so the game ends
+# two generations later and the background shows the winner
+[over]
+BREAK FR 30
+RUN
+POKE $0090 $18
+POKE $0092 $0C
+POKE $0094 $08
+POKE $00BB $18
+POKE $00BD $0C
+POKE $00BF $08
+POKE {popL} $05
+POKE $00F6 $05
+PANEL HOLD RESET
+STEP FRAME
+PANEL RELEASE RESET
+POKE {gen} $EE
+BREAK FR 120
+RUN

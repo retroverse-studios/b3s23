@@ -84,6 +84,7 @@ VSYNC, VBLANK, WSYNC = 0x00, 0x01, 0x02
 
 # console switches and stick, SWCHA and SWCHB bits (active low where noted)
 STICK = {"R": 0x80, "L": 0x40, "D": 0x20, "U": 0x10}          # SWCHA, player 0, active low
+STICK1 = {"R": 0x08, "L": 0x04, "D": 0x02, "U": 0x01}         # SWCHA, player 1, active low
 SW_RESET, SW_SELECT, SW_COLOR, SW_LEFT_A, SW_RIGHT_A = 0x01, 0x02, 0x08, 0x40, 0x80
 
 
@@ -490,11 +491,14 @@ class Machine:
 
     # ---- inputs --------------------------------------------------------
     def set_inputs(self, stick="", fire=False, select=False, reset=False,
-                   left_a=False, right_a=False, bw=False):
+                   left_a=False, right_a=False, bw=False, stick1="", fire1=False):
         self.swcha = 0xFF
         for k in stick:
             self.swcha &= ~STICK[k] & 0xFF
+        for k in stick1:
+            self.swcha &= ~STICK1[k] & 0xFF
         self.inpt4 = 0 if fire else 0x80
+        self.inpt5 = 0 if fire1 else 0x80
         b = 0xFF
         if reset:
             b &= ~SW_RESET

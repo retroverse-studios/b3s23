@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Red v Blue's own checks, on the headless 6507.
+
+    python3 tools/check_duel.py build/redvblue.bin build/redvblue.sym
+
+1. Every generation the ROM computes, from random two-colour boards,
+   equals Immigration computed in Python, with the edges wrapping and as
+   walls, and the counts on the strip match the board.
+2. The longest engine unit, against what UNIT_TICKS allows.
+3. Setting up: each cursor stays in its own half, fire places and takes
+   back, ten cells at most, never on the other colour.
+4. Drops: three to start, one lands at the end of the generation it was
+   asked for, one more is earned every 32 generations.
+5. The end: 240 generations, then the winner's colour, then RESET.
+"""
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "shared", "tools"))
+sys.path.insert(0, HERE)
+import make_tables as mt  # noqa: E402
+from vcs import Run, symbols  # noqa: E402
+
+ROWS, COLS, W = mt.ROWS, mt.COLS, mt.W
+PLANE = ROWS * W
+rom = open(sys.argv[1], "rb").read()
+sym = symbols(sys.argv[2])
+fails = 0
+R, B = "r", "b"
+
+
+def say(label, ok, detail=""):
+    global fails
+    fails += not ok
+    print(f"  {'ok  ' if ok else 'FAIL'}  {label}{(' - ' + detail) if detail else ''}")
+
+
+def a(name):
+    return sym[name] & 0x7F
+
+
+def board_of(ram):
+    out = {}
+    for colour, base in ((R, a("red")), (B, a("blue"))):
+        for r in range(ROWS):
+            for c in range(COLS):
+                byte, mask = mt.bit_of(c)
+                if ram[base + r * W + byte] & mask:
+                    assert (r, c) not in out, "a cell in both colours"
+                    out[(r, c)] = colour
+    return out
+
+
+def poke(run, board):
+    m = run.m
+    for colour, base in ((R, a("red")), (B, a("blue"))):
+        data = mt.pack({k for k, v in board.items() if v == colour})
+        m.ram[base:base + PLANE] = data
+
+
+def immigration(cells, walls):
+    around = {}
+    for (r, c), v in cells.items():
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                if dr or dc:
+                    rr, cc = r + dr, c + dc
+                    if walls:
+                        if not (0 <= rr < ROWS and 0 <= cc < COLS):
+                            continue
+                    else:
+                        rr, cc = rr % ROWS, cc % COLS
+                    around.setdefault((rr, cc), []).append(v)
+    out = {}
+    for k, par in around.items():
+        if k in cells:
+            if len(par) in (2, 3):
+                out[k] = cells[k]
+        elif len(par) == 3:
+            out[k] = R if par.count(R) >= 2 else B
+    return out
+
+
+def bcd(h, l):
+    return int(f"{h:X}{l:02X}")
+
+
+def ram(run, name, k=0):
+    return run.m.ram[a(name) + k]
+
+
+class Units:
+    """Times every GenUnit call, and keeps the board and the counts as
+    they stand when each generation is finished."""
+
+    def __init__(self, run):
+        self.m = run.m
+        self.longest = 0
+        self.start = None
+        self.done = []
+        step = self.m.step
+
+        def timed():
+            if self.start is None and self.m.pc == sym["GenUnit"]:
+                self.start, self.sp = self.m.clk, self.m.sp
+            step()
+            if self.start is not None and self.m.sp == (self.sp + 2) & 0xFF:
+                self.longest = max(self.longest, self.m.clk - self.start)
+                self.start = None
+                if self.m.ram[a("rowoff")] == 0xFF:
+                    r = bytes(self.m.ram)
+                    self.done.append((board_of(r), bcd(r[a("popH")], r[a("popL")]),
+                                      bcd(r[a("popH") + 1], r[a("popL") + 1])))
+        self.m.step = timed
+
+
+def fresh():
+    run = Run(rom, sym)
+    for _ in range(3):
+        run.frame()
+    return run
+
+
+print(f"check_duel: {sys.argv[1]}")
+
+# 1 and 2. random boards against the reference
+q = random.Random(1971)
+longest = 0
+gens = 0
+for walls in (False, True):
+    bad = []
+    for trial in range(8):
+        run = fresh()
+        density = q.choice((0.2, 0.35, 0.5))
+        board = {(r, c): (R if q.random() < 0.5 else B)
+                 for r in range(ROWS) for c in range(COLS) if q.random() < density}
+        poke(run, board)
+        units = Units(run)
+        run.frame(reset=True, left_a=walls)
+        while len(units.done) < 100 and run.frames < 3000:
+            run.frame(left_a=walls)
+        cells = board
+        for i, (got, red, blue) in enumerate(units.done[:100]):
+            cells = immigration(cells, walls)
+            if got != cells:
+                bad.append(f"board {trial}: generation {i + 1}")
+                break
+            want_r = sum(1 for v in cells.values() if v == R)
+            want_b = len(cells) - want_r
+            if (red, blue) != (want_r, want_b):
+                bad.append(f"board {trial}: generation {i + 1} shows {red}-{blue}, is {want_r}-{want_b}")
+                break
+        if len(units.done) < 100:
+            bad.append(f"board {trial}: only {len(units.done)} generations")
+        gens += min(100, len(units.done))
+        longest = max(longest, units.longest)
+    say(f"800 generations from random boards equal Immigration, and the counts match, "
+        f"edges {'as walls' if walls else 'wrapping'}", not bad, "; ".join(bad[:4]))
+
+limit = (sym["UNIT_TICKS"] - 1) * 64
+say(f"the longest engine unit is {longest} cycles; UNIT_TICKS allows {limit}", 0 < longest <= limit)
+
+run = fresh()
+poke(run, {(5, 5): R, (5, 6): R, (5, 7): R, (12, 9): B, (12, 10): B, (12, 11): B})
+units = Units(run)
+run.frame(reset=True)
+f0 = run.frames
+while len(units.done) < 60:
+    run.frame()
+fpg = (run.frames - f0) / len(units.done)
+print(f"        {fpg:.2f} frames a generation, {60 / fpg:.1f} generations a second")
+
+# 3. setting up
+run = fresh()
+for _ in range(80):
+    run.frame(stick="R", stick1="L")
+say("in setup the cursors stay in their own halves",
+    ram(run, "cx") < 8 and ram(run, "cx", 1) >= 8,
+    f"red at {ram(run, 'cx')}, blue at {ram(run, 'cx', 1)}")
+run = fresh()
+placed = 0
+for k in range(14):                      # red tries 14 cells along a row
+    run.frame(fire=True)
+    run.frame()
+    run.frame(stick="D")
+    for _ in range(3):
+        run.frame()
+reds = [k for k, v in board_of(run.m.ram).items() if v == R]
+say("red can place ten cells and no more", len(reds) == 10 and bcd(ram(run, "popH"), ram(run, "popL")) == 10,
+    f"{len(reds)} placed, strip shows {bcd(ram(run, 'popH'), ram(run, 'popL'))}")
+for _ in range(5):                       # back up to the tenth cell placed
+    run.frame(stick="U")
+    for _ in range(3):
+        run.frame()
+run.frame(fire=True)
+run.frame()
+reds2 = [k for k, v in board_of(run.m.ram).items() if v == R]
+say("fire on your own cell takes it back", len(reds2) == 9, f"{len(reds2)}")
+
+run = fresh()
+poke(run, {(10, 3): B})                  # a blue cell under red's cursor
+run.frame(fire=True)
+run.frame()
+say("red cannot place on a blue cell", board_of(run.m.ram) == {(10, 3): B})
+
+# 4. drops
+run = fresh()
+poke(run, {(0, 0): R, (0, 1): R, (1, 0): R, (1, 1): R,          # two blocks: still lifes
+           (0, 14): B, (0, 15): B, (1, 14): B, (1, 15): B})
+units = Units(run)
+run.frame(reset=True)
+say("each player starts the run with three drops", ram(run, "drops") == 3 and ram(run, "drops", 1) == 3)
+for _ in range(20):
+    run.frame(stick="D", stick1="L")
+n0 = len(units.done)
+run.frame(fire=True)
+while len(units.done) < n0 + 1:
+    run.frame()
+cx, cy = ram(run, "cx"), ram(run, "cy")
+b = board_of(run.m.ram)
+say("a drop lands at the end of the generation, under the cursor",
+    b.get((cy, cx)) == R and ram(run, "drops") == 2, f"cell ({cy}, {cx}) is {b.get((cy, cx))}, drops {ram(run, 'drops')}")
+while ram(run, "gen") < 33:
+    run.frame()
+say("every 32 generations a living player earns a drop", ram(run, "drops", 1) == 4,
+    f"blue has {ram(run, 'drops', 1)}")
+
+# 5. the end
+while ram(run, "state") == 1 and run.frames < 4000:
+    run.frame()
+say("after 240 generations the game is over", ram(run, "state") == 2 and ram(run, "gen") == 240,
+    f"state {ram(run, 'state')}, gen {ram(run, 'gen')}")
+run.frame()                              # the next frame draws it
+bg = run.m.ram[a("tO")]                  # Board puts it in COLUBK on line 64
+red, blue = bcd(ram(run, "popH"), ram(run, "popL")), bcd(ram(run, "popH", 1), ram(run, "popL", 1))
+want = 0x42 if red > blue else 0x82 if blue > red else 0x06
+say("the background shows the winner", bg == want, f"{red}-{blue}, background ${bg:02X}")
+run.frame(reset=True)
+run.frame()
+say("RESET then starts a new setup", ram(run, "state") == 0 and not board_of(run.m.ram))
+
+print(f"check_duel: {'all pass' if not fails else str(fails) + ' FAILED'}")
+sys.exit(1 if fails else 0)

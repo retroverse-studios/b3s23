@@ -2,13 +2,13 @@
 
 Conway's Game of Life on a plain 4K cartridge: 4,096 bytes of ROM, the console's own 128 bytes of RAM, no extra chip. NTSC.
 
-**Status, 2026-11-28:** playable. Every check below passes, and Michael has played it in Stella: "Working well." Not yet run on a real console.
+**Status, 2026-11-28:** playable. Every check below passes, and Michael has played it in Stella: "Working well." That was before big cells were added; nobody has played those yet. Not yet run on a real console.
 
 This spec was written after the code, on the day the code was written. It describes what was built.
 
 ## 1. What the player sees
 
-A 32 by 18 grid of cells in the middle of the screen, and a six-digit generation count above it. The game starts in edit mode on the first pattern, the acorn, with a red cursor blinking in the middle.
+A 32 by 18 grid of cells in the middle of the screen, and a six-digit generation count above it. Some patterns use big cells instead: a 16 by 9 grid, each cell 8 pixels wide and 18 lines tall. The game starts in edit mode on the first pattern, the acorn, with a red cursor blinking in the middle.
 
 | Control | In edit mode | While running |
 |---|---|---|
@@ -22,7 +22,9 @@ A 32 by 18 grid of cells in the middle of the screen, and a six-digit generation
 
 A pause waits for the generation under way to finish, so the grid is never left half updated.
 
-The patterns, in SELECT order: acorn, R-pentomino, a glider and a lightweight spaceship, pulsar, pentadecathlon, diehard, four gliders, soup (random, about half full), blank. `tools/make_patterns.py` draws them.
+The patterns, in SELECT order. Small cells: acorn, R-pentomino, a glider and a lightweight spaceship, pulsar, pentadecathlon, diehard, four gliders, soup (random, about half full), blank. Then big cells: a glider, three oscillators, R-pentomino, soup, blank. Then round to the acorn again. Choosing a pattern chooses the resolution, so the controls are the same in both. `tools/make_patterns.py` draws them.
+
+Big cells were added after Michael asked where the resolution options were. A plain console can only offer coarser grids than 32 by 18, because 32 by 18 fills its RAM. Finer grids need a cartridge with extra RAM.
 
 Sound: after each generation, one note on channel 0, chosen by the population mod 8 from A3, C4, D4, E4, A4, C5, D5, E5. A grid that settles holds one note. A grid in turmoil plays a tune. Flipping a cell clicks. The notes are computed, not listened to; see section 7.
 
@@ -34,6 +36,8 @@ Sound: after each generation, one note on channel 0, chosen by the population mo
 | Longest unit | 1,067 cycles |
 | Frames a generation | 4.7 on average over 1,920 generations |
 | Generations a second | 12.8 |
+| Big cells: a generation | 9 units, one a row, the first only on every fourth frame |
+| Big cells: generations a second | 15.1, held there on purpose. Without the hold it would be about 30 |
 
 ## 3. The frame
 
@@ -66,11 +70,15 @@ An engine unit starts only while the timer shows at least `UNIT_TICKS` ticks of 
 
 Cycle 48 is the same cycle the 2013 program uses for the same write. It is often said that a reflected playfield cannot show different halves. It can, at the cost of one exact cycle: `tools/check_picture.py` renders a test card in Gopher2600 and checks every one of the 576 cells, including the ones that meet where PF2 changes.
 
-The cursor is missile 0, four pixels wide. The stack pointer is parked on ENAM0 during the grid, and `cpx curRow / php / pla` turns it on in the cursor's row only. `curRow` is `$FF` on frames where the cursor hides.
+**Big cells** use a second copy of the line loop, `BigLine`, that draws each row for 18 lines and steps two display rows at a time. The big-cell engine doubles each new row into the display as small display row 2k, using two 16-byte tables, so the kernel draws big cells from the same display bytes. Line 65 picks the loop and sets the row height and the cursor's width. `tools/check_picture.py --big` checks a big-cell test card in Gopher2600.
+
+The cursor is missile 0, four pixels wide, or eight for big cells. The stack pointer is parked on ENAM0 during the grid, and `cpx curRow / php / pla` turns it on in the cursor's row only. `curRow` is `$FF` on frames where the cursor hides.
 
 ## 5. RAM
 
 All 128 bytes are spoken for. `src/main.asm` has the map.
+
+In big-cell mode the small engine's `ghost`, `hA` and `hC` hold the big state instead: 18 bytes of cells and a 2-byte ghost row. The row waiting to be written sits in display row 1, which the big kernel never draws.
 
 | Bytes | What |
 |---|---|
@@ -79,25 +87,24 @@ All 128 bytes are spoken for. `src/main.asm` has the map.
 | 16 | `hA` and `hC`: row sums the engine carries between units |
 | 15 | Scratch: `hB` and seven temporaries. Free between units, so Text48's 14 bytes, the kernel's line counter and the cells' colour live here too |
 | 1 | `rowoff`: the next row, or `$FF` between generations |
-| 15 | The game: frame, state, cursor, cursor row, count (3), pattern, inputs, repeat, sound, population, random, paint |
-| 1 | Free |
+| 16 | The game: frame, state, cursor, cursor row, count (3), pattern, inputs, repeat, sound, population, random, paint, mode |
 | 4 | Stack. Two calls deep at most |
 
 ## 6. ROM
 
 | Part | Bytes |
 |---|---|
-| Kernel | 116 |
+| Kernel, both loops | 179 |
 | Text48 | 142 |
-| Main loop, controls, pattern loader, positioning | 559 |
-| Notes, patterns, their tables, cursor masks | 236 |
-| Engine | 754 |
+| Main loop, controls, pattern loader, positioning, tables | 1,150 |
+| Small-cell engine | 750 |
+| Big-cell engine and doubling | 707 |
 | Population table | 256 |
 | Font | 60 |
-| Lost to page alignment | 241 |
-| Free | 1,726 |
+| Lost to page alignment | about 450 |
+| Free | 702 |
 
-The engine starts on a page boundary only so that soup can read a page of code as its random source. Any page would do, so most of the 227 bytes lost before it can be recovered.
+Text48 starts a page so that its loops stay inside one, and soup reads that page of code as its random source. The population table also starts a page. Moving code to fill the gaps before them would recover most of the 450 bytes.
 
 ## 7. Checks
 
@@ -106,9 +113,9 @@ The engine starts on a page boundary only so that soup can read a page of code a
 | Check | Tool | What it proves |
 |---|---|---|
 | Gates 1 to 5 | `shared/tools/gates.py` with `tools/timing.py` | 4,096 bytes, documented opcodes, writes only to RAM and registers, the stack within 4 bytes, a cold boot with random RAM runs like a clean one, 101,384 frames all 262 lines, every kernel write inside its window, no frame outlasting its timer |
-| The game | `tools/check_life.py` | Every pattern loads as drawn. 1,920 generations computed by the ROM equal Python's, with both kinds of edge. The longest unit fits `UNIT_TICKS`. The cursor, fire, painting, wrapping, pause, one generation at a time. A note from the table after every generation, and silence in edit mode |
-| The picture | `tools/check_picture.py` (`make pictures`) | The test card in Gopher2600, all 576 cells, the cell height, the cursor's place |
-| Scenes | `shared/tools/scenes.py` with `tools/scenes.txt` | Four approved pictures: the acorn in edit mode, the acorn running, the pulsar with walls, soup in black and white |
+| The game | `tools/check_life.py` | Every pattern loads as drawn. 1,920 small-cell and 960 big-cell generations computed by the ROM equal Python's, with both kinds of edge, and the big cells show doubled on the display after every one. The longest unit fits `UNIT_TICKS`. The cursor, fire, painting, wrapping, pause, one generation at a time. A note from the table after every generation, and silence in edit mode |
+| The picture | `tools/check_picture.py` (`make pictures`) | Two test cards in Gopher2600, small and big cells, every cell, the cell height, the cursor's place |
+| Scenes | `shared/tools/scenes.py` with `tools/scenes.txt` | Five approved pictures: the acorn in edit mode, the acorn running, the pulsar with walls, soup in black and white, the big glider running |
 
 Not checked yet:
 
@@ -122,3 +129,4 @@ Not checked yet:
 - A score. The review's section 6 proposes one: place up to 7 cells and count the generations until the grid settles.
 - Red against blue. Its engine is measured in `docs/reference/engine-spike/immigration.asm`. It would be cartridge 2, or a variation of this one if the ROM has room.
 - A way to see which pattern is loaded, other than by looking.
+- Finer resolutions. They need a cartridge with extra RAM.

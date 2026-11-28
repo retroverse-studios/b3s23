@@ -152,6 +152,42 @@ The status strip and the grid need 177 lines. The other 85 lines of the frame ru
 
 A 16 by 9 grid of big cells, 8 pixels by 18 lines, beside the 32 by 18 one in the same 4K cartridge. SELECT steps through the small-cell patterns and then the big-cell ones, so the resolution comes with the pattern and no new control is needed. Big cells run at 15 generations a second, held there on purpose. Finer grids still need a cartridge with extra RAM.
 
+## 23. One binary, on 8K with a Superchip
+
+**Status:** Accepted, 2026-11-28.
+
+Michael wants one "wow" binary, with the highest resolution the hardware allows, a title, Red v Blue, and perhaps four players. He ranks plain 4K first, then 8K or a Superchip, and ARM last, as "cheating a bit". Flicker is acceptable. Plain 4K cannot hold all of that, so he chose 8K with a Superchip, Atari's own RAM chip of 1983. The plain 4K cartridges stay as they are.
+
+Built so far, in `games/03-b3s23-sc`: the title and Life on 40 by 38.
+
+## 24. Joysticks first, paddles for four players
+
+**Status:** Proposed, 2026-11-28. Michael asked for the pros and cons and then said go.
+
+Life and Red v Blue on joysticks. A four-colour game, QuadLife, for four players on two pairs of paddles, which need no adaptor. The paddle as an optional fast cursor for Life.
+
+## 25. The title is the logo in live cells
+
+**Status:** Proposed, 2026-11-28.
+
+The title screen draws B3/S23 on the grid itself. Left alone it comes alive and runs by the rule, then returns. It costs one pattern and no extra kernel.
+
+## 26. High resolution, on a 16K cartridge with 2K of RAM
+
+**Status:** Accepted, 2026-11-28. "I want high res and red v blue (and eventually four player), do in whatever order you think is best."
+
+Michael asked how Video Life managed 96 by 80. The answer was RAM: its cartridge carried 1K, eight times a Superchip. So the one binary moves again, to M-Network's E7 format of 1983: 16K of ROM, 2K of RAM, no processor. That replaces decision 23's Superchip as the home of the one binary.
+
+He also said the back and forth over formats felt like banging his head against a wall. From here the order is settled, and the choices inside it are made without asking:
+
+1. High-resolution Life. The display and engine are built, in `games/04-b3s23-hires`.
+2. Its controls, patterns, count and sound.
+3. The title and the fast 40 by 38 game, moved in from cartridge 3.
+4. Red v Blue.
+5. Four players on paddles.
+
+Cartridges 1 to 3 stay as they are, as the steps that led here.
+
 ## Not yet decided
 
 - A score for the solo game. The review's section 6 proposes one.

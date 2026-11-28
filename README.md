@@ -4,11 +4,13 @@ Conway's Game of Life for the Atari 2600, on a plain 4K cartridge with no extra 
 
 The name is the rule: a cell is born on 3 neighbours and survives on 2 or 3.
 
-**Status, 2026-11-28:** two cartridges. The first plays, in Stella and in the test tools. The second, Red v Blue, passes every check but nobody has played it yet. Neither has run on a real console.
+**Status, 2026-11-28:** four cartridges, each a step toward one. The newest runs Life at 96 by 80 on a 16K cartridge with 2K of RAM, and is where everything else will be gathered. It has no controls yet. Before it came the Superchip edition, with a title and Life on 40 by 38. Of the two plain 4K ones: The first plays, in Stella and in the test tools. The second, Red v Blue, passes every check but nobody has played it yet. Neither has run on a real console.
 
 ## What exists
 
-- **The cartridge**, in `games/01-b3s23`. Draw cells with a cursor or pick one of fourteen patterns, then run. 32 by 18 cells at 12.8 generations a second, or 16 by 9 big cells at 15, edges that wrap or walls, a note after every generation. `games/01-b3s23/SPEC.md` has the controls and how it works.
+- **High resolution**, in `games/04-b3s23-hires`: 96 by 80 cells, 7,680 of them, drawn the way CommaVid's Video Life drew them in 1981, with flicker. The glider gun runs at about 5 generations a second, a full random field at 1.2. Display and engine only so far. `SPEC.md` there has the rest.
+- **The Superchip edition**, in `games/03-b3s23-sc`: 8K of ROM and Atari's 128-byte RAM chip. A title whose logo is made of live cells, and Life on 40 by 38 cells across the whole screen, with the Gosper glider gun among its patterns. 6.2 generations a second. Red v Blue and a four-player game are to be added to it. `SPEC.md` there has the rest.
+- **The plain 4K cartridge**, in `games/01-b3s23`. Draw cells with a cursor or pick one of fourteen patterns, then run. 32 by 18 cells at 12.8 generations a second, or 16 by 9 big cells at 15, edges that wrap or walls, a note after every generation. `games/01-b3s23/SPEC.md` has the controls and how it works.
 - **Red v Blue**, in `games/02-red-v-blue`: two players, two joysticks, Immigration on a 16 by 20 board. Set up 10 cells each, then run for 240 generations with drops. Its `SPEC.md` has the rules, which are proposals.
 - An engine for one colour. It runs a 32 by 18 grid in the console's own 128 bytes of RAM at 12 generations a second.
 - An engine for two colours, for a red against blue game. It runs a 16 by 20 board in the same 128 bytes at 7.5 generations a second.
@@ -38,13 +40,15 @@ docs/
 games/
   01-b3s23/                  the first cartridge: SPEC.md, src/, tools/, Makefile
   02-red-v-blue/             the second, for two players, laid out the same way
+  03-b3s23-sc/               the Superchip edition: 8K, two banks, 40 by 38
+  04-b3s23-hires/            high resolution: 16K with 2K of RAM, 96 by 80
   reference/
     engine-spike/            the two engines, the programs that measure them, the script that draws the picture
     video-life/              a script that measures how CommaVid's Video Life draws its grid. The ROM is not here
 shared/
   frame.inc, pos.inc,        the frame, positioning, and six digits of text
   text48.inc, font.inc
-  tools/vcs.py               a headless 2600 with a cycle-exact 6507
+  tools/vcs.py               a headless 2600 with a cycle-exact 6507, and three kinds of cartridge
   tools/gates.py             gates 1 to 5: size, opcodes, memory, frame shape, write timing
   tools/scenes.py            gate 6: pictures from Gopher2600
 ```

@@ -4,7 +4,9 @@
     python3 shared/tools/gates.py --rom build/game.bin --sym build/game.sym \\
         --lst build/game.lst --rules tools/timing.py [--frames 5000] [--seeds 20]
 
-Gate 1  size       4,096 bytes, bytes free, no bankswitch hotspot touched.
+Gate 1  size       4,096 bytes (or the rules file's ROM_SIZE), bytes free, no
+                   bankswitch hotspot touched by a 4K ROM, and no read of the
+                   Superchip's write half by a banked one.
 Gate 2  opcodes    every instruction in the listing is one of the 151
                    documented opcodes. The machine also stops on any other.
 Gate 3  memory     writes only to RAM, TIA and RIOT registers; the stack
@@ -72,8 +74,8 @@ class Report:
 LST_LINE = re.compile(r"^\s*\d+\s+([0-9a-fA-F]{4})\s+((?:[0-9a-fA-F]{2} )+)\s*(.*)$")
 
 
-def static_gates(rom, sym, lst_path, rep):
-    rep.say(1, "the ROM is exactly 4,096 bytes", len(rom) == 4096, f"{len(rom)} bytes")
+def static_gates(rom, sym, lst_path, rep, size=4096):
+    rep.say(1, f"the ROM is exactly {size:,} bytes", len(rom) == size, f"{len(rom)} bytes")
     if "CodeEnd" in sym:
         free = 0xFFFA - sym["CodeEnd"]
         rep.say(1, f"bytes free before the vectors: {free}", free >= 0)
@@ -105,7 +107,9 @@ def static_gates(rom, sym, lst_path, rep):
 class Watch:
     """Hooked into a Machine: checks kernel writes and collects frames."""
 
-    def __init__(self, sym, kernels):
+    def __init__(self, sym, kernels, machine=None, bank=0):
+        self.m = machine                # with a banked ROM, kernels are in one bank
+        self.bank = bank
         self.ranges = []
         for name, (first, last, table) in kernels.items():
             win = {}
@@ -117,6 +121,8 @@ class Watch:
         self.frame = 0
 
     def __call__(self, line, landing, reg, value, pc):
+        if self.m is not None and self.bank is not None and self.m.bank != self.bank:
+            return                      # None: the kernels are in ROM that is always mapped
         for lo, hi, name, win in self.ranges:
             if lo <= pc < hi:
                 self.counted += 1
@@ -174,10 +180,10 @@ def random_inputs(seed, n):
 
 
 def session(rom, sym, kernels, script, ram_fill=None, seed=None, record=False, limit=None,
-            vb=(VBLANK_OFF, VBLANK_ON)):
+            vb=(VBLANK_OFF, VBLANK_ON), kernel_bank=0):
     """Play `script`. -> dict of what the gates need."""
     run = Run(rom, sym, ram_fill=ram_fill, seed=seed)
-    watch = Watch(sym, kernels)
+    watch = Watch(sym, kernels, run.m, kernel_bank)
     run.m.on_tia = watch
     trace = []
     first = len(run.m.vsync_lines) - 1
@@ -191,7 +197,7 @@ def session(rom, sym, kernels, script, ram_fill=None, seed=None, record=False, l
                 run.frame(**inputs)
                 n += 1
                 if record:
-                    trace.append(bytes(run.m.ram) + bytes(run.m.tia[:0x2D]))
+                    trace.append(bytes(run.m.ram) + run.m.cart_ram() + bytes(run.m.tia[:0x2D]))
     except StopIteration:
         pass
     except Stop as e:
@@ -219,7 +225,8 @@ def _min_by_pc(pairs):
 def _seed_job(args):
     rom, sym, rules_path, seed, frames = args
     rules = load_rules(rules_path)
-    res = session(rom, sym, rules.KERNELS, random_inputs(seed, frames), limit=frames, vb=vblank_lines(rules))
+    res = session(rom, sym, rules.KERNELS, random_inputs(seed, frames), limit=frames, vb=vblank_lines(rules),
+                  kernel_bank=getattr(rules, "KERNEL_BANK", 0))
     res.pop("run", None)
     res.pop("trace", None)
     res["seed"] = seed
@@ -232,12 +239,13 @@ def vblank_lines(rules):
 
 def running_gates(rom, sym, rules, rules_path, rep, frames, seeds):
     vb = vblank_lines(rules)
+    kb = getattr(rules, "KERNEL_BANK", 0)
     reserve = getattr(rules, "STACK_RESERVED", 6)
     sp_floor = 0xFF - reserve
 
     # the scripted walk, from a zeroed console
     t0 = time.time()
-    walk = session(rom, sym, rules.KERNELS, rules.WALK, record=True, vb=vb)
+    walk = session(rom, sym, rules.KERNELS, rules.WALK, record=True, vb=vb, kernel_bank=kb)
     if walk["stop"]:
         rep.say(3, "the scripted walk runs", False, walk["stop"])
         return
@@ -248,7 +256,7 @@ def running_gates(rom, sym, rules, rules_path, rep, frames, seeds):
     detail = ""
     for s in range(5):
         junk = session(rom, sym, rules.KERNELS, rules.WALK, ram_fill="random", seed=1000 + s,
-                       record=True, limit=600, vb=vb)
+                       record=True, limit=600, vb=vb, kernel_bank=kb)
         if junk["stop"] or junk["trace"] != walk["trace"][:len(junk["trace"])]:
             same = False
             k = next((i for i, (a, b) in enumerate(zip(junk["trace"], walk["trace"])) if a != b), None)
@@ -271,7 +279,7 @@ def running_gates(rom, sym, rules, rules_path, rep, frames, seeds):
     rep.say(3, "every write goes to RAM, a TIA register or a RIOT register", not bw,
             "; ".join(f"${pc:04X} wrote ${v:02X} to ${a:04X}" for pc, a, v in bw[:5]))
     br = [w for r in allres for w in r["bad_reads"]]
-    rep.say(1, "no read of the bankswitch hotspot area $1FE0-$1FFB", not br,
+    rep.say(1, "no read of the hotspot area of a 4K ROM, or of the Superchip's write half", not br,
             "; ".join(f"${pc:04X} read ${a:04X}" for pc, a in br[:5]))
     low = min(r["sp_low"] for r in allres)
     rep.say(3, f"the stack stays inside its {reserve} reserved bytes (lowest SP ${low:02X}, "
@@ -300,7 +308,7 @@ def running_gates(rom, sym, rules, rules_path, rep, frames, seeds):
 
     if hasattr(rules, "check_walk"):
         run = Run(rom, sym)
-        run.m.on_tia = Watch(sym, rules.KERNELS)
+        run.m.on_tia = Watch(sym, rules.KERNELS, run.m, kb)
         rules.check_walk(run, lambda label, ok, detail="": rep.say("walk", label, ok, detail))
     print(f"  ({nframes:,} frames in {time.time() - t0:.0f} s)")
 
@@ -319,8 +327,9 @@ def main():
     rules = load_rules(args.rules)
     rep = Report()
     print(f"gates 1 to 5: {args.rom}")
-    static_gates(rom, sym, args.lst, rep)
-    if len(rom) == 4096:
+    size = getattr(rules, "ROM_SIZE", 4096)
+    static_gates(rom, sym, args.lst, rep, size)
+    if len(rom) == size:
         running_gates(rom, sym, rules, args.rules, rep, args.frames, args.seeds)
     bad = rep.failed()
     print(f"gates 1 to 5: {'all pass' if not bad else str(len(bad)) + ' FAILED'}")

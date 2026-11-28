@@ -93,22 +93,53 @@ class Stop(Exception):
 
 
 class Machine:
-    """One console. `rom` is the 4,096 bytes of the cartridge."""
+    """One console. `rom` is the cartridge: 4,096 bytes, or 8,192 for an
+    F8 cartridge with a Superchip (F8SC).
+
+    F8SC: two banks of 4K. Any access to $1FF8 maps bank 0, to $1FF9 bank
+    1. The Superchip is 128 bytes of RAM in both banks, written at
+    $1000-$107F and read back at $1080-$10FF. A read of the write half is
+    logged in bad_reads, because on a real cartridge it corrupts the byte.
+
+    16,384 bytes is an M-Network cartridge (E7): eight slices of 2K.
+    $1000-$17FF shows slice 0-6, chosen by any access to $1FE0-$1FE6, or
+    after $1FE7 it is 1K of RAM, written at $1000-$13FF and read at
+    $1400-$17FF. $1800-$19FF is one of four 256-byte pages of RAM, chosen
+    by $1FE8-$1FEB, written at $1800-$18FF and read at $1900-$19FF.
+    $1A00-$1FFF is always the last 1.5K of the ROM. `bank` is the slice.
+    """
 
     def __init__(self, rom, ram_fill=None, seed=None):
-        if len(rom) != 4096:
-            raise Stop(f"ROM is {len(rom)} bytes, not 4096")
+        if len(rom) not in (4096, 8192, 16384):
+            raise Stop(f"ROM is {len(rom)} bytes, not 4096, 8192 or 16384")
         self.rom = bytes(rom)
+        self.banked = len(rom) == 8192
+        self.e7 = len(rom) == 16384
+        self.bank = 0
+        self.sc = bytearray(128)
+        self.e7ram = bytearray(1024)
+        self.e7pages = [bytearray(256) for _ in range(4)]
+        self.e7page = 0
         self.ram = bytearray(128)
         q = random.Random(seed)
         if ram_fill == "random":
             self.ram[:] = bytes(q.randrange(256) for _ in range(128))
+            if self.banked:
+                self.sc[:] = bytes(q.randrange(256) for _ in range(128))
+                self.bank = q.randrange(2)
+            if self.e7:
+                self.e7ram[:] = bytes(q.randrange(256) for _ in range(1024))
+                for pg in self.e7pages:
+                    pg[:] = bytes(q.randrange(256) for _ in range(256))
+                self.bank = q.randrange(8)
+                self.e7page = q.randrange(4)
         self.a = self.x = self.y = 0
         self.sp = 0xFD
         if ram_fill == "random":
             self.a, self.x, self.y, self.sp = (q.randrange(256) for _ in range(4))
         self.n = self.v = self.d = self.i = self.z = self.c = 0
-        self.pc = self.rom[0xFFC] | self.rom[0xFFD] << 8
+        base = 0x3000 if self.e7 else self.bank * 4096
+        self.pc = self.rom[base + 0xFFC] | self.rom[base + 0xFFD] << 8
         self.clk = 0                      # CPU cycles since power-on, WSYNC halts included
         self.op_pc = self.pc              # address of the instruction being run
         # RIOT timer, computed lazily from the clock
@@ -164,6 +195,19 @@ class Machine:
     def read(self, addr):
         a = addr & 0x1FFF
         if a & 0x1000:
+            if self.e7:
+                return self._e7_read(a & 0xFFF)
+            if self.banked:
+                off = a & 0xFFF
+                value = self.rom[self.bank * 4096 + off]
+                if off in (0xFF8, 0xFF9):
+                    self.bank = off - 0xFF8
+                elif off < 0x80:
+                    self.bad_reads.append((self.op_pc, a))
+                    value = self.sc[off]
+                elif off < 0x100:
+                    value = self.sc[off - 0x80]
+                return value
             if 0x1FE0 <= a <= 0x1FFB:
                 self.bad_reads.append((self.op_pc, a))
             return self.rom[a & 0xFFF]
@@ -174,7 +218,10 @@ class Machine:
                 return (self.swcha, 0, self.swchb, 0)[a & 3]
             at = self.clk
             value, expired = self._timer(at)
-            if self.t_first_read and self.t_armed and self.started:
+            # The margin that matters is at the wait for the timer, which reads
+            # TIMINT. A game may read INTIM earlier to see how much time is left,
+            # and that read is not the end of its logic.
+            if (a & 1) and self.t_first_read and self.t_armed and self.started:
                 self.t_first_read = False
                 if expired:
                     self.timer_overruns.append((self.op_pc, self.line()))
@@ -197,7 +244,16 @@ class Machine:
     def write(self, addr, v):
         a = addr & 0x1FFF
         if a & 0x1000:
-            self.bad_writes.append((self.op_pc, a, v))
+            off = a & 0xFFF
+            if self.e7:
+                self._e7_write(off, v)
+                return
+            if self.banked and off in (0xFF8, 0xFF9):
+                self.bank = off - 0xFF8
+            elif self.banked and off < 0x80:
+                self.sc[off] = v
+            else:
+                self.bad_writes.append((self.op_pc, a, v))
             return
         if a & 0x80:
             if not a & 0x200:
@@ -235,6 +291,41 @@ class Machine:
             nxt = (line + 1) * 76
             if nxt > self.clk:
                 self.clk = nxt
+
+    # ---- the M-Network cartridge ----------------------------------------
+    def _e7_hot(self, off):
+        if 0xFE0 <= off <= 0xFE7:
+            self.bank = off - 0xFE0
+        elif 0xFE8 <= off <= 0xFEB:
+            self.e7page = off - 0xFE8
+
+    def _e7_read(self, off):
+        self._e7_hot(off)
+        if off < 0x800:
+            if self.bank < 7:
+                return self.rom[self.bank * 2048 + off]
+            if off < 0x400:                               # the 1K RAM's write half
+                self.bad_reads.append((self.op_pc, 0x1000 | off))
+            return self.e7ram[off & 0x3FF]
+        if off < 0x900:                                   # a page's write half
+            self.bad_reads.append((self.op_pc, 0x1000 | off))
+            return self.e7pages[self.e7page][off & 0xFF]
+        if off < 0xA00:
+            return self.e7pages[self.e7page][off & 0xFF]
+        return self.rom[0x3000 + off]
+
+    def _e7_write(self, off, v):
+        self._e7_hot(off)
+        if off < 0x400 and self.bank == 7:
+            self.e7ram[off] = v
+        elif 0x800 <= off < 0x900:
+            self.e7pages[self.e7page][off & 0xFF] = v
+        elif not 0xFE0 <= off <= 0xFEB:
+            self.bad_writes.append((self.op_pc, 0x1000 | off, v))
+
+    def cart_ram(self):
+        """All the cartridge's RAM, for comparing two runs."""
+        return bytes(self.sc) + bytes(self.e7ram) + b"".join(bytes(p) for p in self.e7pages)
 
     def push(self, v):
         self.write(0x100 | self.sp, v & 0xFF)

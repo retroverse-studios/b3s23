@@ -332,6 +332,30 @@ The order is mine: the opponent first, because it changes what one person can pl
 - **How it chooses:** it looks at one empty cell, picked at random, every fourth frame. It wants a cell with 2 or 3 neighbours, so that the drop lives, at least one of them its own and at least one the other colour's, so that the drop fights. After 24 cells with no luck it takes any cell with 2 or 3 neighbours.
 - **It is a simple opponent, and meant to be.** It does not look ahead. Console against console, each side makes 4 to 9 drops in a game of 240 generations and either may win.
 
+## 40. One look and sound
+
+**Status:** Accepted in outline by decision 38: "Agree, one look and sound across all the three games." The details are proposals.
+
+The three games were built as three cartridges and differed where nothing made them. Now:
+
+- **One scale.** A generation's note is one of the same eight in every game, at the same loudness, fading at the same rate. The 96 by 80 game picks its note by how many rows had work, and the other two by how many cells are alive.
+- **One click** for a cell flipped or placed, and **one sound** for a new pattern.
+- **One cursor colour**, blue, in both Life games. Red v Blue keeps a cursor in each player's colour.
+- **Paused is blue.** In both Life games the status line or the count takes the cursor's colour while the game is paused, and is white while it runs. This is the "paused" sign suggested with the list.
+
+What still differs, because the pictures are built differently: the walls are a box on 96 by 80 and a line above and below on 40 by 38, the 96 by 80 game names its pattern and the other shows only the count, and the 96 by 80 game starts running where the 40 by 38 game starts paused.
+
+## 41. The 96 by 80 engine works only where a row is busy
+
+**Status:** Accepted in outline by decision 38: "Sounds like a good idea." Built 2026-11-29.
+
+The engine summed and totalled all twelve bytes of every row that had anything in it or beside it. Now it finds the first and last byte of a row with a cell in them, and works only from one to the other, a byte wider each way. Each buffer of sums keeps a note of the span outside which it is all zeros, and a buffer is cleared only where its last use reached further than its new one.
+
+- **Spans, not a bit for each byte.** A model of both, in the session and not kept, gave spans about 1.5 times the speed on sparse patterns and a bit for each byte about 1.3. A span costs nothing per byte: the loops already ran from one byte to another.
+- **What it gained, measured by `tools/check_life.py`:** the glider gun went from 5.0 generations a second to 6.2, an R-pentomino from 6.4 to 8.5, a field 8% full from 1.3 to 1.6. A field half full is unchanged at 1.0.
+- **What it cost:** a lone glider went from 14.5 to 12.2. The worst case of a unit of work grew, because a buffer may have to be cleared, so a unit needs more of the timer before it may start and a little more of each frame is left idle. The model did not count that, which is why the gain is less than it said.
+- **The last 1.5K of the ROM is nearly full:** 30 bytes free. The generation limit of decision 32 moved out of it to make room. It is now asked for one generation ahead, by the code in slice 0 that starts the engine.
+
 ## Not yet decided
 
 - How good the console should be at Red v Blue, and whether it should have levels.

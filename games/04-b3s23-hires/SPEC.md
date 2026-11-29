@@ -49,19 +49,19 @@ It starts on the Gosper glider gun, running.
 
 A pause waits for the generation in hand to finish, which can take up to a second on a full grid.
 
-**The status line** shows the pattern's name on the left and the generation count on the right, up to 999,999.
+**The status line** shows the pattern's name on the left and the generation count on the right, up to 999,999. It is white while the game runs and the cursor's blue while it is paused.
 
 **The cursor** is one cell, in blue, and blinks. It shows only in edit mode.
 
 **The patterns**, in SELECT order: glider gun, acorn, R-pentomino, four spaceships, five oscillators, diehard, an infinite row, soup, blank. `tools/make_tables.py` draws them. The soup is a random field in the middle 64 by 40 cells, different each time. The infinite row is a line of 28 cells in 39 that grows for ever on an endless grid.
 
-**The sound** is a short note as each generation ends. Its pitch rises with the number of rows that had anything in or beside them.
+**The sound** is a note as each generation ends, one of the eight the other games play. It is higher the more rows had anything in or beside them. A cell flipped makes a click, and a new pattern has a sound of its own.
 
 ### Life on 40 by 38
 
 1,520 cells across the whole width of the screen, with no flicker. A cell is 4 pixels wide and 4 lines tall. The strip above shows the generation count.
 
-It starts on the acorn, paused. The controls are the 96 by 80 game's, with two differences: walls show as a line above and below the grid, because every pixel at the sides is a cell, and the cursor is a cell-sized block in red.
+It starts on the acorn, paused. The controls are the 96 by 80 game's. Walls show as a line above and below the grid, because every pixel at the sides is a cell. The cursor is a block the size of a cell, in the same blue, and the count turns that blue while the game is paused.
 
 **The patterns**, in SELECT order: acorn, R-pentomino, the glider gun, three spaceships, pulsar, pentadecathlon, diehard, soup, blank. Then the title. `tools/make_fast.py` draws them.
 
@@ -94,10 +94,10 @@ On 96 by 80 it depends on how much is alive, because the engine skips rows with 
 
 | Starting from | Generations a second |
 |---|---|
-| A glider | 14.5 |
-| An R-pentomino | 6.4 |
-| The glider gun | 5.0 |
-| A random field, 8% full | 1.3 |
+| A glider | 12.2 |
+| An R-pentomino | 8.5 |
+| The glider gun | 6.2 |
+| A random field, 8% full | 1.6 |
 | A random field, half full | 1.0 |
 
 Those are averages over the first 10 to 70 generations of each, from `tools/check_life.py`. The engine has about 5,000 cycles of each frame's 19,912. The rest draws the picture.
@@ -118,14 +118,14 @@ Three programs share the cartridge. Each has its own frame, kernel and engine.
 
 | Slice | What | Free |
 |---|---|---|
-| 0 | 96 by 80: the frame, the controls, the status line and its kernel, the sound | 776 bytes |
+| 0 | 96 by 80: the frame, the controls, the status line and its kernel, the sound | 710 bytes |
 | 1 | 96 by 80: the pattern loader, the patterns and their names, 256 bytes of noise for the soup | 779 bytes |
-| 2 | The title and 40 by 38: the frame, the kernels, the controls, the strip | 44 bytes |
+| 2 | The title and 40 by 38: the frame, the kernels, the controls, the strip | 25 bytes |
 | 3 | 40 by 38: the engine and its two tables of 256 | 256 bytes |
 | 4 | 40 by 38: the pattern loader and the patterns | 1,367 bytes |
 | 5 | Red v Blue: the frame, the kernel, the controls, the console as a player, its own copy of the strip | 544 bytes |
 | 6 | Red v Blue: the engine and a table of 256 | 256 bytes |
-| The last 1.5K | 96 by 80: the grid's kernel and the engine. For all three: reset, the move between programs, calls between slices | 138 bytes |
+| The last 1.5K | 96 by 80: the grid's kernel and the engine. For all three: reset, the move between programs, calls between slices | 30 bytes |
 
 **The 96 by 80 grid** is in the 1K block. While that block is mapped, the only ROM in reach is the last 1.5K. So that 1.5K holds everything that touches the grid: the grid's kernel, the engine, and three small routines that set a cell, copy 20 bytes into the grid, and return to a slice.
 
@@ -141,7 +141,7 @@ The strip of six characters is needed in slice 2 and in slice 5, and a slice can
 
 RAM page 3 is unused.
 
-**Moving between the programs.** The console's 128 bytes of RAM are shared: each program lays its own variables over them. So a move clears that RAM and the TIA's registers, maps the other program's first slice and jumps to a fixed address at the end of it. That takes 2,271 cycles on the way to the 96 by 80 game and 1,598 on the way back. It is done at the start of overscan, with the old program's timer still running, and the new program begins by waiting for that timer. So no frame is cut short or stretched. A button still held from before the move is not taken as a new press. The new program is told which slice it came from, which is how the title puts its arrow back on the game just left. One byte is not cleared: the menu's setting, which all three programs read.
+**Moving between the programs.** The console's 128 bytes of RAM are shared: each program lays its own variables over them. So a move clears that RAM and the TIA's registers, maps the other program's first slice and jumps to a fixed address at the end of it. That takes 2,276 cycles on the way to the 96 by 80 game and 1,598 on the way back. It is done at the start of overscan, with the old program's timer still running, and the new program begins by waiting for that timer. So no frame is cut short or stretched. A button still held from before the move is not taken as a new press. The new program is told which slice it came from, which is how the title puts its arrow back on the game just left. One byte is not cleared: the menu's setting, which all three programs read.
 
 ## 5. The frames
 
@@ -262,6 +262,7 @@ What is different on 96 by 80:
 - A row is twelve bytes from twelve arrays. The engine copies a row into one place to sum it.
 - The three buffers of sums are reached through pointers, and moving on a row turns the pointers round, so nothing is copied.
 - A row with nothing in it, above it or below it is not worked out. Up to three such rows are passed over in one unit of work.
+- A row is worked out only from its first busy byte to its last, a byte wider each way. Each buffer of sums records the span outside which it holds zeros, and is cleared only where its last use reached further than its new one. Decision 41 has what that gained and cost.
 - The work comes in units, each started only if the timer has room for it. Summing a row takes 68 cycles a byte and totalling it 171. Both are loops that can stop after any byte and go on in the next unit, so a unit does as many bytes as there is time for.
 
 That last point matters. With units of a fixed size, about 1,200 cycles, up to that much was left idle before each wait for the timer.
@@ -279,7 +280,7 @@ Red v Blue's engine is cartridge 2's, unchanged but for where the board is. It w
 | Check | Tool | What it proves |
 |---|---|---|
 | Gates 1 to 5 | `shared/tools/gates.py` with `tools/timing.py` | 16,384 bytes, documented opcodes, no read of a RAM write port, the stack within 12 bytes, a cold boot with random RAM runs like a clean one, 104,704 frames all 262 lines with the picture on and off on one of the three programs' lines, 120 million kernel writes inside their windows, no frame's work past its timer. The random runs wander through the title and all three games |
-| The title and 40 by 38 | `tools/check_fast.py` | Power-on. The menu: the stick, SELECT, fire and RESET, the setting and its five values, and where the work between its lines ends. Every pattern as drawn. 640 generations equal Python's, with both kinds of edge. The longest unit of work. The controls, with fire held still to run. The title's show and its return. The move to the 96 by 80 game and back: every frame whole, 2,271 cycles one way and 1,598 the other, a held button not taken as a press, both voices silenced. With the setting at 100, both Life games pause at generation 100, and the setting is still there afterwards |
+| The title and 40 by 38 | `tools/check_fast.py` | Power-on. The menu: the stick, SELECT, fire and RESET, the setting and its five values, and where the work between its lines ends. Every pattern as drawn. 640 generations equal Python's, with both kinds of edge. The longest unit of work. The controls, with fire held still to run. The title's show and its return. The move to the 96 by 80 game and back: every frame whole, 2,276 cycles one way and 1,598 the other, a held button not taken as a press, both voices silenced. With the setting at 100, both Life games pause at generation 100, and the setting is still there afterwards |
 | Red v Blue | `tools/check_duel.py` | DUEL on the menu starts it. 1,600 generations from 16 random two-colour boards equal Immigration computed in Python, with both kinds of edge, and the counts on the strip match the board each time. The longest unit. Setup halves, the 10-cell limit, taking back, no placing on the other colour. Three drops, a drop landing at the end of its generation, a drop earned at 32. The end at 240 and the winner's colour. SELECT's three steps back, and the title's arrow on DUEL afterwards. With the setting at 100, the game ends at 100 and the bar runs its 16 positions. The console takes a colour that placed nothing, starts it with one of its four sets, moves its cursor a cell at a time and asks for drops through a whole game |
 | 96 by 80 | `tools/check_life.py` | The patterns behave as named. The start from the title. 664 generations equal Python's, with both kinds of edge: the gun, an R-pentomino, gliders over every corner, cells along every edge, random fields. All units of work end with time on the timer. Pause, the cursor, flipping and painting, fire held still to run, one generation at a time, every pattern as SELECT loads it, the status line's text, the sound |
 | The pictures | `tools/check_picture.py`, `check_fast_picture.py` and `check_duel_picture.py` (`make pictures`) | A test card for each game in Gopher2600. 96 by 80, over two frames: each cell lit on both its lines in its own frame, dark in the other, the cursor one pixel on its cell, and with walls a box round the grid and nothing else changed. 40 by 38: every cell on all four of its lines, and the cursor on its cell. Red v Blue: every cell red on the first line of each pair and blue on the second, the time bar, both cursors |
@@ -302,10 +303,10 @@ Not checked yet:
 
 - A full 96 by 80 grid runs at one generation a second. Both grids are updated in place, so the picture shows each generation arriving from the top.
 - On 96 by 80 the cursor moves 30 cells a second at most, so crossing the grid takes three seconds. Decision 24 has the paddle for that.
-- On 96 by 80 the status line touches the top wall, and the pitch of the note changes little on small patterns.
+- On 96 by 80 the status line touches the top wall.
 - The 96 by 80 game always begins on the glider gun, running. The only way to that pattern is from the title.
 - After a move the new program shows what was last in its grid until its first pattern is in: two frames for the title, about ten for the 96 by 80 game.
-- The three games have different cursors, sounds and wall markings, because they were built as three cartridges.
+- The games share their sounds and cursor colour since decision 40. Their walls still look different, and the 96 by 80 game starts running where the 40 by 38 game starts paused.
 - Red v Blue's board is still 16 by 20, the size that fitted a plain 4K cartridge. This cartridge has the RAM for a much bigger one.
 - At the end of a game of Red v Blue, the right end of one line above the board turns the winner's colour a line early.
 
@@ -316,6 +317,4 @@ Not checked yet:
 Decision 38 has the list for version 1.1:
 
 1. A bigger board for Red v Blue, as a setting.
-2. One look and sound across the three games.
-3. Faster sparse patterns on 96 by 80.
-4. A settings screen worked with a paddle, the paddle as a fast cursor, and four players on paddles.
+2. A settings screen worked with a paddle, the paddle as a fast cursor, and four players on paddles.

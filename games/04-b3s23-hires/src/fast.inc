@@ -144,9 +144,15 @@ FMain
 .col    sta pfCol
         jsr T48Prep
         sta HMCLR               ; long after the HMOVE
-
+        ldx #FSTRIP_COL         ; the strip's colour: while paused, the cursor's
+        lda state
+        cmp #ST_EDIT
+        bne .lit
+        ldx #FCURSOR_COL
+.lit
         VBLANK_END              ; line 52
-        TEXT48_STRIP FSTRIP_COL ; lines 52-63
+        txa                     ; 5
+        jsr Text48              ; 11: lines 52-63
         jsr FGrid               ; lines 64-218, returns early in 219
 FOver   OVERSCAN_START_T FOVERSCAN_TIM  ; line 219
 
@@ -422,6 +428,11 @@ FLoadIt sta pattern             ; A = the pattern to load
 .game   lda tr
         and #$02                ; SELECT: the next pattern, then the title
         beq .noSel
+        lda #8                  ; the sound of a new pattern, as on 96 by 80
+        sta AUDF0
+        sta sndVol
+        lda #4
+        sta AUDC0
         lda #0
         sta flags
         ldy pattern

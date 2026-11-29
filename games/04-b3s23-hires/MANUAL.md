@@ -2,7 +2,7 @@
 
 Conway's Game of Life for the Atari 2600.
 
-Version 1.1, release candidate 1. For NTSC consoles. One or two players.
+Version 1.1, release candidate 2. For NTSC consoles. One or two players.
 
 ## 1. What this is
 
@@ -57,7 +57,7 @@ Leave the title alone for about eight seconds and the name comes alive: it runs 
 
 The game begins with a pattern already running: the Gosper glider gun, which fires a small walking shape every 30 generations.
 
-The top of the screen shows the pattern's name and the number of generations so far.
+The top of the screen shows the pattern's name and the number of generations so far. It is white while the game runs and blue while it is paused.
 
 | Control | While it is paused | While it runs |
 |---|---|---|
@@ -92,7 +92,7 @@ This grid is not endless. What reaches an edge comes back on the other side, or 
 
 **The picture flickers.** This game draws half of the grid's columns in one frame and the other half in the next, because the console can draw only so much in a frame. The first Life cartridge for the 2600, CommaVid's Video Life of 1981, drew the same grid the same way.
 
-**How fast it runs** depends on how much is alive. A single glider moves at about 14 generations a second, the glider gun at 5, and a grid half full of cells at 1.
+**How fast it runs** depends on how much is alive. A single glider moves at about 12 generations a second, the glider gun at 6, and a grid half full of cells at 1.
 
 ## 6. Life on 40 by 38
 
@@ -100,7 +100,7 @@ The same game with bigger cells, across the whole width of the screen. It does n
 
 It begins on the acorn, paused, so hold fire or press RESET to set it going.
 
-The controls are the same as on 96 by 80. The cursor here is a red block the size of a cell.
+The controls are the same as on 96 by 80. The cursor here is a blue block the size of a cell, and the count turns blue while the game is paused.
 
 **The patterns**, in order: acorn, R-pentomino, glider gun, three spaceships, pulsar, pentadecathlon, diehard, soup, blank. Then SELECT goes back to the title.
 
@@ -181,7 +181,7 @@ In **the browser**, click the picture first:
 
 - The 96 by 80 game flickers, as section 5 says.
 - A crowded 96 by 80 grid runs at one generation a second.
-- The three games were built one at a time, and their cursors, sounds and wall markings differ.
+- The walls look different in each game: a box on 96 by 80, a line above and below on 40 by 38.
 - Red v Blue's rules are new and have not been played much. Its numbers may change.
 - The console is a simple opponent. It does not plan ahead.
 - NTSC only.

@@ -390,8 +390,28 @@ for _ in range(300):
     g.frames(1)
     vols.add(g.m.tia[AUDV0])
     notes.add(g.m.tia[AUDF0])
-say(f"a note for each generation, fading: volumes {sorted(vols)}", vols == set(range(6)))
-say(f"its pitch from how many rows had work: AUDF0 {sorted(notes)}", len(notes) >= 2 and all(11 <= n <= 31 for n in notes))
+NOTES = {23, 19, 17, 15, 11, 9, 8, 7}       # the eight notes every game plays
+say(f"a note for each generation, fading by 2 a frame: volumes {sorted(vols)}", vols == {0, 2, 4, 6, 8, 10})
+say(f"one of the eight notes the other games play, by how many rows had work: AUDF0 {sorted(notes)}",
+    len(notes) >= 2 and notes <= NOTES)
+def status_colour(game):
+    """The first colour a frame gives player 0: the status line's. The grid's comes later."""
+    seen = []
+    game.m.on_tia = lambda line, landing, reg, value, pc: seen.append(value) if reg == 0x06 else None
+    game.frames(1)
+    game.m.on_tia = None
+    return seen[0]
+
+
+g.paused()
+g.frames(2)
+paused = status_colour(g)
+cursor = g.m.tia[0x08]                      # COLUPF: the cursor and the walls
+g.tap(reset=True)
+g.frames(3)
+running = status_colour(g)
+say("the status line takes the cursor's colour while the game is paused, and its own when it runs",
+    paused == cursor and running != cursor, f"${paused:02X} paused, ${running:02X} running, cursor ${cursor:02X}")
 
 print(f"check_life: {'all pass' if not fails else str(fails) + ' FAILED'}")
 sys.exit(1 if fails else 0)

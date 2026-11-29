@@ -53,6 +53,7 @@ X0              = 32            ; the grid's left edge, on even frames
 DELAY           = 14            ; frames before a held joystick repeats
 REPEAT          = 2             ; and frames between repeats
 HOLD            = 40            ; frames fire is held still, in edit mode, to run
+NOTE_VOL        = 10            ; a generation's note, as loud as the other games'
 CELLS_A_UNIT    = 6             ; cells the loader plots in one unit of work
 BLANK           = 10            ; the blank digit
 NAME_BYTES      = 6             ; a pattern's name on the status line: 12 letters
@@ -110,7 +111,7 @@ FHOLD           = 40            ; frames fire is held still, in edit mode, to ru
 FNOTE_VOL       = 10
 FATTRACT_AFTER  = 2             ; times the frame counter wraps, about 8 seconds
 FATTRACT_GENS   = $03           ; hundreds of generations before the logo comes back
-FCURSOR_COL     = $46
+FCURSOR_COL     = $9A           ; the 96 by 80 game's cursor colour too
 FCELL_COL       = $CA
 FCELL_BW        = $0E
 FSTRIP_COL      = $0C
@@ -248,9 +249,15 @@ pB0     ds 2                    ; of the row below
 pB1     ds 2
 wB0     ds 2                    ; the same buffer as pB, to write
 wB1     ds 2
-zA      ds 1                    ; whether each buffer holds anything but zeros
-zC      ds 1
-zB      ds 1
+hiA     ds 1                    ; each buffer's sums are zeros outside the bytes
+hiC     ds 1                    ; lo to hi. hi = 0 says all of it is zeros: a row
+hiB     ds 1                    ; with a cell in it always reaches byte 1 or beyond
+loA     ds 1
+loC     ds 1
+loB     ds 1
+nlo     ds 1                    ; N3 is zeros outside nlo to nhi
+nhi     ds 1
+elo     ds 1                    ; the byte the loop under way ends on
 rd      ds 2
 wr      ds 2
 s0      ds 1
@@ -298,9 +305,14 @@ ramEnd
 
 ; The title and the 40 by 38 game use the bytes from here up in their own
 ; way. They share the engine's temporaries above, row, gen and rd.
-        ORG sv
+        ORG pA0                 ; over the 96 by 80 engine's pointers and ranges
 hA      ds 2*FW                 ; sums of the row above
 hC      ds 2*FW                 ; of this row
+        IF * > rd
+            ECHO "the 40 by 38 game's sums run into rd, which it shares"
+            ERR
+        ENDIF
+        ORG sv
 hB      ds 2*FW                 ; of the row below
 tq      ds 1
 state   ds 1
@@ -540,9 +552,11 @@ Init
         lda #HB2+NCOL
         sta pB1
         sta wB1
-        sta zA                  ; anything but 0: none is known to be clear
-        sta zC
-        sta zB
+        lda #NCOL-1             ; nothing is known to be zeros: every buffer's
+        sta hiA                 ; sums may be anything from byte 0 to byte 11
+        sta hiC
+        sta hiB
+        sta nhi
         lda #6                  ; three copies, 32 pixels apart
         sta NUSIZ0
         sta NUSIZ1
@@ -627,9 +641,23 @@ Work
         jmp .l
 .eng    lda run
         beq .x
-        jmp FarEngine
+        ldx opt                 ; the menu's setting: stop at so many generations.
+        beq .go                 ; The engine stops at the end of a generation if
+        lda gen                 ; it is told to before, so tell it during the
+        cmp #$99                ; one before. No generation is shorter than one
+        bne .go                 ; of these calls
+        lda gen+1
+        cmp GenLim-1,x
+        bne .go
+        lda gen+2
+        bne .go
+        lda #1
+        sta stop
+.go     jmp FarEngine
 .x
 Return  rts
+; the generation before each of the setting's limits: its hundreds, in BCD
+GenLim  .byte $00,$01,$04,$09
 
 ; ---------------------------------------------------------------------
 ; Logic: once a frame, with the picture off.
@@ -644,8 +672,11 @@ Logic
         sta cCol
         lda Palette+1,x
         sta COLUPF
-        lda Palette+2,x
-        sta COLUP0              ; the status line's colour, until the grid
+        lda Palette+2,x         ; the status line's colour, until the grid:
+        ldy mode                ; while paused, the cursor's colour
+        bne .lit
+        lda Palette+1,x
+.lit    sta COLUP0
         sta COLUP1
         lda #0                  ; walls, if the left difficulty switch is at A
         bit SWCHB
@@ -692,9 +723,11 @@ Logic
         lda #0
         sta auto
         sta fh
-        lda #8
+        lda #8                  ; the sound of a new pattern
         sta snd1
         sta AUDF1
+        lda #4
+        sta AUDC1
         jmp .show
 
 .noSel  lda mode
@@ -803,10 +836,12 @@ Logic
         ldx cx
         ldy cy
         jsr FarPlot
-        lda #4
+        lda #6                  ; a click, the same in every game
         sta snd1
-        lda #15
+        lda #31
         sta AUDF1
+        lda #12
+        sta AUDC1
 .show
         ENDIF
 
@@ -829,16 +864,17 @@ Logic
         ENDIF
 .hide   stx cur
 
-        ldx snd0                ; both voices fade
-        beq .s0
-        dex
-        stx snd0
-.s0     stx AUDV0
-        ldx snd1
-        beq .s1
-        dex
-        stx snd1
-.s1     stx AUDV1
+        ldx #1                  ; both voices fade, by 2 a frame
+.fade   lda snd0,x
+        sta AUDV0,x
+        beq .faded
+        sec
+        sbc #2
+        bcs .vol
+        lda #0
+.vol    sta snd0,x
+.faded  dex
+        bpl .fade
 
         IFNCONST CARD
         lda tick                ; a new count to show
@@ -847,12 +883,16 @@ Logic
         rts
 .count  lda #0
         sta tick
-        lda act                 ; a note for the generation: the more rows
-        lsr                     ; had anything to do, the higher
-        lsr
-        eor #$1F
+        lda act                 ; a note for the generation, one of the eight
+        lsr                     ; the other games play: the more rows had
+        lsr                     ; anything to do, the higher
+        cmp #8
+        bcc .note
+        lda #7
+.note   tax
+        lda Notes,x
         sta AUDF0
-        lda #6
+        lda #NOTE_VOL
         sta snd0
         ldx #2                  ; six digits, the first in dg
         ldy #0
@@ -905,6 +945,8 @@ Logic
 
 ; cells, playfield (the cursor and the walls), status line: colour, then black and white
 Palette .byte $CA,$9A,$0E, $0C,$06,$0C
+; a generation's note, by rows at work / 4: A3 C4 D4 E4 A4 C5 D5 E5 on AUDC 12
+Notes   .byte 23,19,17,15,11,9,8,7
 ; the fine shift that puts each player in place: even frames, odd frames
 PlaceP0 .byte $40,$C0
 PlaceP1 .byte $30,$B0
@@ -1166,7 +1208,7 @@ FarEngine
 ; done with a whole tick, 64 cycles, to spare. The ghost row, fetching a
 ; row and writing one back take a fixed time. Summing and totalling take
 ; as many bytes as fit, and these are enough for one.
-StepMin .byte 10,9,7,6,8
+StepMin .byte 10,14,11,6,9
 
 ; FarJob: one unit of the loader's work, which is in slice 1.
 FarJob
@@ -1371,24 +1413,13 @@ ReadPrep
         lda COL11,y
         sta pgW+NXT+12
         jmp .guards
-.ghost  lda pgR+GHOST
-        ora pgR+GHOST+1
-        ora pgR+GHOST+2
-        ora pgR+GHOST+3
-        ora pgR+GHOST+4
-        ora pgR+GHOST+5
-        ora pgR+GHOST+6
-        ora pgR+GHOST+7
-        ora pgR+GHOST+8
-        ora pgR+GHOST+9
-        ora pgR+GHOST+10
-        ora pgR+GHOST+11
-        beq .rts
-        ldx #NCOL-1
+.ghost  ldx #NCOL-1
 .g      lda pgR+GHOST,x
         sta pgW+NXT+1,x
         dex
         bpl .g
+        jsr Scan                ; once a generation, so there is time to look
+        beq .rts
 .guards bit SWCHB               ; the cells beyond each end of the row
         bvs .walls
         lda pgR+NXT+NCOL
@@ -1435,16 +1466,39 @@ SumLoop
 ; SumEmpty: the row is empty, so its sums are zeros.
         SUBROUTINE
 SumEmpty
-        lda zB
+        lda hiB
         beq .rts                ; the buffer holds zeros already
+        jsr ClearB
+        sta hiB                 ; A is 0
+        lda #NCOL-1
+        sta loB
+.rts    rts
+
+; ClearB: zeros over the part of the buffer at wB that may hold anything.
+; Returns A = 0. Keeps X.
+        SUBROUTINE
+ClearB
         lda #0
-        ldy #NCOL-1
+        ldy hiB
 .c      sta (wB0),y
         sta (wB1),y
+        cpy loB
+        beq .d
         dey
         bpl .c
-        sta zB
-.rts    rts
+.d      rts
+
+; Scan: X = the first byte of the row in NXT with a cell in it. Z set and
+; X = NCOL if the row is empty.
+        SUBROUTINE
+Scan
+        ldx #0
+.s      lda pgR+NXT+1,x
+        bne .d
+        inx
+        cpx #NCOL
+        bne .s
+.d      rts
 
 ; Rotate: this row's sums become the row above's, and so on round.
         SUBROUTINE
@@ -1463,12 +1517,18 @@ Rotate
         sta pC1
         stx pB1
         stx wB1
-        ldx zA
-        lda zC
-        sta zA
-        lda zB
-        sta zC
-        stx zB
+        ldx hiA
+        lda hiC
+        sta hiA
+        lda hiB
+        sta hiC
+        stx hiB
+        ldx loA
+        lda loC
+        sta loA
+        lda loB
+        sta loC
+        stx loB
         rts
 
 ; Totals: for bytes Y down to tEnd+1 of the row, which cells have a
@@ -1528,16 +1588,21 @@ Totals
         rts
 
 ; SetEnd: there is time for A bytes. tEnd = where the loop from sy must
-; stop: sy - A, or $FF if that is every byte left.
+; stop: sy - A, or the byte before elo if that is every byte left.
         SUBROUTINE
 SetEnd
         sta t1
         lda sy
         sec
         sbc t1
+        bcc .floor
+        adc #0                  ; C is set: one more, the last byte this unit does
+        cmp elo
         bcs .ok
-        lda #$FF
-.ok     sta tEnd
+.floor  lda elo
+.ok     sec
+        sbc #1
+        sta tEnd
         ldy sy
         rts
 
@@ -1558,8 +1623,9 @@ EngineUnit
         dex
         beq .prep
         dex
-        beq .sum
-        dex
+        bne .not2
+        jmp .sum
+.not2   dex
         bne .not3
         jmp .tot
 .not3   jmp .apply
@@ -1592,9 +1658,9 @@ EngineUnit
 .again  ldy ri
         jsr ReadPrep
         bne .full
-        lda zA                  ; an empty row. If the rows above and below
-        ora zC                  ; it are empty too, and their sums are known
-        ora zB                  ; to be zeros, there is nothing to do or to
+        lda hiA                 ; an empty row. If the rows above and below
+        ora hiC                 ; it are empty too, and their sums are known
+        ora hiB                 ; to be zeros, there is nothing to do or to
         bne .slow               ; turn round: on to the next row, a few to
         lda phase               ; a unit
         cmp #2
@@ -1613,33 +1679,91 @@ EngineUnit
         bne .rts2
         jsr SumEmpty
         jmp .summed
-.full   lda #NCOL-1
-        sta sy
+.full   jsr Scan                ; the row's cells are in bytes X to Y
+        ldy #NCOL-1
+.last   lda pgR+NXT+1,y
+        bne .ends
+        dey
+        bne .last
+.ends   txa                     ; its sums reach a byte further each way. A
+        beq .whole              ; cell in the first or last byte may reach
+        cpy #NCOL-1             ; round the edge: then the whole row
+        beq .whole
+        dex
+        iny
+        bne .have               ; always
+.whole  ldx #0
+        ldy #NCOL-1
+.have   cpx loB                 ; the buffer must be zeros outside X to Y. It
+        beq .left               ; is, if what it held last reached no further
+        bcs .wipe
+.left   cpy hiB
+        bcs .fits
+.wipe   stx t1
+        sty tA
+        jsr ClearB
+        ldx t1
+        ldy tA
+.fits   stx loB
+        stx elo
+        sty hiB
+        sty sy
         inc step                ; S_SUM
 .rts2   rts
 
 .sum    lda tk                  ; 68 cycles a byte: a byte for each tick
-        sec                     ; past the sixth
-        sbc #6
+        sec                     ; past the tenth, which leaves time to work
+        sbc #10                 ; out where the totals go and clear N3
         jsr SetEnd
         jsr SumLoop
         sty sy
-        tya
-        bpl .rts                ; more to sum
-        lda #1
-        sta zB
+        iny
+        cpy elo
+        bne .rts                ; more to sum
 .summed ldx phase
         beq .p0
         dex
         beq .p1
-        lda zA                  ; the row below is summed
-        ora zC
-        ora zB
+        lda hiA                 ; the row below is summed
+        ora hiC
+        ora hiB
         bne .work
         jmp .next               ; nothing here, above or below
 .work   inc busy
-        lda #NCOL-1
-        sta sy
+        lda loA                 ; the totals can be other than 0 only where
+        cmp loC                 ; one of the three rows' sums can: X to Y
+        bcc .lo1
+        lda loC
+.lo1    cmp loB
+        bcc .lo2
+        lda loB
+.lo2    tax
+        lda hiA
+        cmp hiC
+        bcs .hi1
+        lda hiC
+.hi1    cmp hiB
+        bcs .hi2
+        lda hiB
+.hi2    tay
+        cpx nlo                 ; N3 must be zeros outside X to Y, as the
+        beq .nleft              ; buffer above. N4 need not be: it only counts
+        bcs .nwipe              ; where a cell is alive
+.nleft  cpy nhi
+        bcs .nfits
+.nwipe  stx t1
+        lda #0
+        ldx nhi
+.nw     sta pgW+N3,x
+        cpx nlo
+        beq .nwd
+        dex
+        bpl .nw
+.nwd    ldx t1
+.nfits  stx nlo
+        stx elo
+        sty nhi
+        sty sy
         lda #S_TOT
         sta step
 .rts    rts
@@ -1669,8 +1793,9 @@ EngineUnit
         jsr SetEnd
         jsr Totals
         sty sy
-        tya
-        bpl .rts                ; more to total
+        iny
+        cpy elo
+        bne .rts                ; more to total
         inc step                ; S_APPLY
         rts
 
@@ -1720,18 +1845,7 @@ EngineUnit
         adc #0
         sta gen+2
         cld
-        ldx opt                 ; the menu's setting: stop at so many generations
-        beq .free
-        lda gen
-        ora gen+2
-        bne .free
-        lda gen+1
-        cmp GenLim-1,x
-        bne .free
-        inc stop
-.free   rts
-; the setting's limits: hundreds of generations, in BCD
-GenLim  .byte $01,$02,$05,$10
+        rts
 EngineEnd
 
         include "tables.inc"

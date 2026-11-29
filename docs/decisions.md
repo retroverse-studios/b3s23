@@ -356,10 +356,44 @@ The engine summed and totalled all twelve bytes of every row that had anything i
 - **What it cost:** a lone glider went from 14.5 to 12.2. The worst case of a unit of work grew, because a buffer may have to be cleared, so a unit needs more of the timer before it may start and a little more of each frame is left idle. The model did not count that, which is why the gain is less than it said.
 - **The last 1.5K of the ROM is nearly full:** 30 bytes free. The generation limit of decision 32 moved out of it to make room. It is now asked for one generation ahead, by the code in slice 0 that starts the engine.
 
+## 42. A settings screen with sliders, for a paddle or a joystick
+
+**Status:** Proposed, 2026-11-29. Not built. Michael: "Would love some settings to be sliders that the paddle controls, a button to jump between options, sliders to set."
+
+- **A line on the title's menu, SETUP, opens it.** It takes the place of the `G ---` line of decision 32, whose setting becomes the first slider.
+- **Each setting is a row: a name, a value, and a bar** whose length is the value.
+- **With a paddle:** the dial sets the lit row's value and the button goes on to the next row. The last row is DONE, and the button on it goes back to the title.
+- **With a joystick:** up and down choose a row, left and right change its value, fire on DONE goes back.
+- **The console tells which is plugged in** by whether the paddle's line ever charges. A paddle's button and a joystick's left and right arrive on the same pins, so it has to know.
+- **The first sliders:** the number of generations, and Red v Blue's cells to place and drops to start with. Those two numbers were guesses in decision 21, and a slider lets players settle them. The bigger Red v Blue board becomes a slider when it exists.
+- **Settings are kept from game to game**, as the one of decision 32 is, in bytes a move between programs does not clear.
+- **It is a fourth program in the cartridge**, in the spare room of slice 4, with a third copy of the strip.
+
+What a paddle can do elsewhere, as far as the timing has been worked out on paper:
+
+- **On 96 by 80**, each row's first scanline has about 13 cycles to spare, enough to ask one paddle once a row. That gives 80 positions, one for each row. The second scanline has no room for another, so a second paddle cannot give 96 columns the same way. A paddle cursor there needs more thought.
+- **On 40 by 38** a scanline has 7 cycles to spare and asking a paddle takes 8.
+- **The four-player game** will have a kernel of its own, built round asking four paddles.
+
+The headless console in `shared/tools/vcs.py` does not model paddles yet. That comes first, so that all of this can be checked.
+
+## 43. The landing page sells it the way a 1981 box did
+
+**Status:** Accepted, 2026-11-29. Michael: "Should we revamp the landing page to fit the old Atari 2600 marketing style, over-the-top marketing and images that don't resemble the game, with some real screens in the marketing."
+
+- **A box front**, laid out as his other Atari boxes are: a brand band, the title, three rules in the game's colours, a painting in a window, a foot band.
+- **Paintings that are nothing like the game**, made as `art/README.md` says, with the same tool and model as his other boxes.
+- **Copy in the voice of the period**, loud and in the second person. It may exaggerate a feeling. It may not state a fact that is false: a first draft said the game never happens the same way twice, which Life, being a fixed rule, does not allow, and that line went.
+- **Real screens beside the paintings**, under the old heading "Actual game screens", with a line that says the paintings are how it feels and the screens are how it looks.
+- **The measured claims stay as they were**, lower on the page.
+
+## 44. The page's address is b3s23.retroverse.studio
+
+**Status:** Accepted, 2026-11-29. Michael added the name at his DNS provider and asked whether it was the better address. It is: it matches Stella's Evolution and his other pages, and does not change if the repository moves. A `CNAME` file at the top of the repository tells GitHub Pages to answer to it.
+
 ## Not yet decided
 
 - How good the console should be at Red v Blue, and whether it should have levels.
-- Whether the page gets an address of its own, as Stella's Evolution has.
 - How big Red v Blue's board should be in the one binary.
 - A second cartridge of early computing and AI ideas, on the same 16K hardware: Michael's idea of 2026-11-29. He named a Mandelbrot set, a Monte Carlo simulation, Bayesian statistics, ELIZA and flocking birds. Nothing is designed. It would be its own project, after this one.
 - Whether cartridge 4's folder and ROM, still named `hires`, should be renamed now that they hold everything.

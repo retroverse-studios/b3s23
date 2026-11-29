@@ -159,6 +159,7 @@ Nothing in this list has a source yet. Each needs one before it is repeated in p
 - Still Life as a 2005 adventure game, and Glider as a 1988 Macintosh game.
 - Stella's usual keys, as the manual gives them: Y, G, H, J and F for the right joystick, F1 and F2 for SELECT and RESET, F3 and F4 for the TV type, F5 to F8 for the difficulty switches.
 - That a Harmony cartridge runs the E7 format.
+- How paddles work, as decision 42 uses it: each port carries two, a paddle's position is read by timing how long its line takes to charge after the console lets it go, a full turn takes about a frame, and a paddle's button arrives on the pin a joystick uses for left or right.
 - The M-Network (E7) cartridge's memory map and hotspots, as `games/04-b3s23-hires/SPEC.md` gives them. `shared/tools/vcs.py` is built from the same memory, so it does not confirm them. Gopher2600 runs the ROM as intended, which is one outside check.
 - What Stella and Gopher2600 look for in a ROM to call it E7, and that Stella takes a 16K ROM for a Superchip one if each 4K of it starts with the same 128 bytes twice. Gopher2600 recognises the ROM. Stella has not been tried.
 - The patterns' names and shapes in cartridges 3 and 4, and the numbers quoted for them: the gun's period of 30, the acorn's 633 cells at generation 5,206, the R-pentomino's 116 at 1,103, diehard's end at 130, the row of 39 that grows without end. `games/04-b3s23-hires/tools/check_life.py` confirms each number by running the pattern, but not that these are the names others use.

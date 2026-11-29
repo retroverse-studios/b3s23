@@ -31,7 +31,18 @@ code{font-family:inherit;color:var(--cell)}
 .nav-links a:hover{color:var(--gold)}
 
 .hero{padding:3.2rem 0 2.4rem}
-.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:2.5rem;align-items:center}
+.hero-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:3rem;align-items:center}
+.box{display:block;width:100%;height:auto;box-shadow:0 18px 40px rgba(0,0,0,.75),0 0 0 1px #000;transform:rotate(-1.5deg)}
+.sub em{font-style:normal;color:var(--cell)}
+.sub + .sub{margin-top:.8rem}
+.shout{background:var(--gold);color:#140a00;font-family:'Press Start 2P',monospace;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase}
+.shout-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem 2rem;padding:.9rem 1.25rem}
+.pitch{border-top:0}
+.keyart{display:block;width:100%;height:auto;border:1px solid var(--line)}
+.pitch-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-top:1.6rem}
+.pitch-grid p{max-width:none;margin:0}
+.pitch-grid b{color:var(--gold);font-weight:normal}
+.smallprint{color:var(--dim);font-size:1.1rem;margin-top:1.4rem !important}
 .eyebrow{color:var(--dim);letter-spacing:.18em;text-transform:uppercase;font-size:1.05rem}
 h1{font-family:'Press Start 2P',monospace;font-size:2.6rem;line-height:1.4;margin:.8rem 0;color:var(--gold);
    text-shadow:0 0 18px rgba(240,160,48,.35)}
@@ -45,9 +56,6 @@ h1{font-family:'Press Start 2P',monospace;font-size:2.6rem;line-height:1.4;margi
 .btn-ghost:hover{background:var(--panel);color:var(--gold);border-color:var(--gold);box-shadow:none}
 .facts{color:var(--dim);font-size:1.1rem}
 .facts span{margin-right:1.2rem;white-space:nowrap}
-.shot{display:block;width:100%;height:auto;image-rendering:pixelated;border:10px solid #1a1a26;border-radius:14px;
-      box-shadow:0 12px 30px rgba(0,0,0,.7)}
-.caption{text-align:center;color:var(--dim);font-size:1.05rem;margin-top:.6rem}
 
 h2{font-family:'Press Start 2P',monospace;color:var(--gold);font-size:1rem;margin:0 0 1.4rem;line-height:1.6}
 section{padding:2.8rem 0;border-top:1px solid var(--line)}
@@ -87,7 +95,8 @@ section p + p{margin-top:.8rem}
 
 @media (max-width:820px){
   .hero-grid{grid-template-columns:1fr}
-  .hero-shot{order:-1}
+  .pitch-grid{grid-template-columns:1fr}
+  .hero-box{max-width:22rem;margin:0 auto}
   h1{font-size:1.9rem}
   .nav-links a{margin-left:.9rem}
 }
@@ -110,17 +119,23 @@ section p + p{margin-top:.8rem}
 
 <header class="hero">
   <div class="container hero-grid">
+    <div class="hero-box">
+      <img class="box" src="docs/img/box-front.jpg" width="900" height="1200" alt="The box: B3/S23 in tall white letters over a painting of a scientist in a white coat setting a glowing green cube into a giant one, above a plain of green squares under the stars">
+    </div>
     <div>
-      <p class="eyebrow">Conway's Game of Life for the Atari&reg; 2600</p>
+      <p class="eyebrow">RetroVerse Studios presents, for the Atari&reg; 2600</p>
       <h1>B3/S23</h1>
-      <p class="tagline">BORN ON 3.<br>SURVIVES ON 2 OR 3.</p>
+      <p class="tagline">ONE RULE.<br>A WHOLE UNIVERSE.</p>
       <p class="sub">
-        Life on a console from 1977: a fine grid of 7,680 cells, a fast grid of big ones,
-        and a duel for two players. The cartridge has no processor of its own.
-        The console does all of it.
+        You are not a player. You are a <em>creator</em>. Set down a handful of cells, press the button,
+        and stand back. Cities rise. Fleets take flight. Empires crumble to dust.
+        Change one cell, and you change everything.
+      </p>
+      <p class="sub">
+        It is Conway's Game of Life, and it is all happening inside your own Video Computer System&trade;.
       </p>
       <div class="cta-row">
-        <a class="btn" href="#play">&#9654; Play in the browser</a>
+        <a class="btn" href="#play">&#9654; Play it now</a>
         <a class="btn btn-ghost" href="downloads/b3s23-v1.1-rc2.bin" download>&#9660; Download the ROM</a>
       </div>
       <p class="facts">
@@ -130,16 +145,32 @@ section p + p{margin-top:.8rem}
         <span>1 or 2 players</span>
       </p>
     </div>
-    <div class="hero-shot">
-      <img class="shot" src="docs/img/title.png" width="640" height="428" alt="The title screen: B3/S23 drawn in cells, with a menu of 96X80, 40X38, DUEL and a setting under it">
-      <p class="caption">The title. Left alone, the name comes alive.</p>
-    </div>
   </div>
 </header>
 
+<div class="shout">
+  <div class="container shout-row">
+    <span>7,680 living cells!</span>
+    <span>Two colours at war!</span>
+    <span>Play the computer!</span>
+    <span>No processor in the cartridge!</span>
+  </div>
+</div>
+
+<section class="pitch">
+  <div class="container">
+    <img class="keyart" src="docs/img/key-art.jpg" width="1600" height="800" alt="A painting: two small figures on a chequered plain of glowing green squares, under a huge green crystal hanging in a shaft of light between dark towers">
+    <div class="pitch-grid">
+      <p><b>Somewhere on a plain without end, the cells are waiting.</b> Each one lives or dies by its neighbours and by nothing else. Give them a shape and they will give you back a world: gardens that bloom for a thousand generations, guns that fire fleet after fleet, and small bright ships that walk off the edge of the screen and come back round the other side.</p>
+      <p><b>Then bring a friend, or dare the console.</b> In the duel, red and blue share one board and one rule, and every newborn cell takes the side that most of its parents are on. Plant your ten. Drop your reinforcements. When the count is called, the screen turns the colour of the winner.</p>
+    </div>
+    <p class="smallprint">The paintings are how it feels. The screens below are how it looks: every one of them came out of the cartridge.</p>
+  </div>
+</section>
+
 <section id="play">
   <div class="container">
-    <h2>PLAY IT HERE</h2>
+    <h2>PLAY IT RIGHT HERE</h2>
     <iframe class="player" src="play/" title="B3/S23 in an Atari 2600 emulator" allow="fullscreen; gamepad"></iframe>
     <p class="player-note">
       Press POWER ON, then use the arrow keys and Space. Push down to choose a game and Space to start it. In a game, R runs and pauses.
@@ -151,7 +182,7 @@ section p + p{margin-top:.8rem}
 
 <section id="games">
   <div class="container">
-    <h2>WHAT IS ON THE CARTRIDGE</h2>
+    <h2>ACTUAL GAME SCREENS</h2>
     <div class="games">
       <div class="game">
         <img src="docs/img/hires-gun.png" width="640" height="428" alt="A glider gun on the 96 by 80 grid, with its name and the generation count above">
@@ -172,6 +203,7 @@ section p + p{margin-top:.8rem}
         <p>Red v Blue. Both colours live by the same rule, and a newborn cell takes the colour of most of its parents. Place ten cells each, drop more as it runs, and count up at the end. With one player, the console takes the other colour.</p>
       </div>
       <div class="game setting">
+        <img src="docs/img/title.png" width="640" height="428" alt="The title screen: B3/S23 drawn in cells, with a menu under it">
         <p class="num">ON THE MENU</p>
         <h3>G 500</h3>
         <p>A setting for how many generations a game runs: no limit, 100, 200, 500 or 1,000. Life pauses there. A duel ends there.</p>
@@ -222,7 +254,7 @@ section p + p{margin-top:.8rem}
 <footer class="footer">
   <div class="container">
     <p>A <a href="https://retroverse.studio">Retroverse Studios</a> project by Michael Borck. The code, the tools that check it and the documents were written with generative AI under his direction.</p>
-    <p>Source code and ROMs: MIT licence. Manual, documents and this page: CC BY-NC-SA 4.0. The emulator is Stellerator, from 6502.ts, under its own MIT licence.</p>
+    <p>Source code and ROMs: MIT licence. Manual, documents, paintings and this page: CC BY-NC-SA 4.0. The paintings were made with a generative image model on the author's own machine. The emulator is Stellerator, from 6502.ts, under its own MIT licence.</p>
     <p>The Game of Life is John Conway's, from 1970. The duel's rule is Don Woods's Immigration, from 1971. <a href="https://github.com/retroverse-studios/b3s23/blob/main/docs/history.md">The full history and credits.</a></p>
     <p>Atari is a trademark of its owner, which has no connection with this project.</p>
   </div>

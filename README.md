@@ -8,7 +8,7 @@ The name is the rule: a cell is born on 3 neighbours and survives on 2 or 3.
 
 ## Play it
 
-**The landing page:** <https://retroverse-studios.github.io/b3s23/>. It has the game running in the browser, the ROM, the manual and the source.
+**The landing page:** <https://b3s23.retroverse.studio/>. It has the game running in the browser, the ROM, the manual and the source.
 
 - **The ROM:** [`downloads/b3s23-v1.1-rc2.bin`](downloads/b3s23-v1.1-rc2.bin), the newest build, and [`downloads/b3s23-v1.0.bin`](downloads/b3s23-v1.0.bin), version 1.0. A 16K cartridge of type E7, for Stella or a Harmony cartridge.
 - **The manual:** [`games/04-b3s23-hires/MANUAL.md`](games/04-b3s23-hires/MANUAL.md). It also says why the game is called B3/S23.
@@ -51,6 +51,8 @@ The newest cartridge: its title, and its 96 by 80 game with two frames laid over
 
 ```
 index.html                   the landing page
+CNAME                        the page's address, for GitHub Pages
+art/                         the box front and the paintings behind it, and how they were made
 play/                        the browser player: a page, and the Stellerator emulator, which is not ours
 downloads/                   the two ROMs that are released
 LICENSE, LICENSE-DOCS        MIT for code and ROMs, CC BY-NC-SA 4.0 for the manual, documents and page
@@ -78,6 +80,7 @@ shared/
   tools/gates.py             gates 1 to 5: size, opcodes, memory, frame shape, write timing
   tools/scenes.py            gate 6: pictures from Gopher2600
   tools/check_page.py        the browser player, in headless Chrome
+  tools/compose_box.py       sets the type on the box front
 ```
 
 The files in `shared/` come from Michael's other Atari work, with small changes. `vcs.py` began as `headless.py` in [Stella's Evolution](https://github.com/retroverse-studios/stellas-evolution).
@@ -130,10 +133,10 @@ The docs describe it, and give its speed as read from its source. Nobody has tim
 
 ## How this is made
 
-The idea is Michael Borck's. A generative AI model wrote the feasibility review, the engines, the cartridges, their tests, the manual and the landing page on 2026-11-28 and 29, at his direction. He has not reviewed the code yet.
+The idea is Michael Borck's. A generative AI model wrote the feasibility review, the engines, the cartridges, their tests, the manual and the landing page on 2026-11-28 and 29, at his direction. The paintings on the box and the page were made with a generative image model on his own machine: `art/README.md` has how. He has not reviewed the code yet.
 
 ## Licence
 
 - The source code, the tools and the ROMs: MIT. See `LICENSE`.
-- The manual, the documents and the landing page: CC BY-NC-SA 4.0. See `LICENSE-DOCS`.
+- The manual, the documents, the paintings and the landing page: CC BY-NC-SA 4.0. See `LICENSE-DOCS`.
 - The emulator in `play/` is Stellerator, from 6502.ts, by Christian Speckner and contributors, under its own MIT licence. See `play/LICENSE-stellerator.md`.

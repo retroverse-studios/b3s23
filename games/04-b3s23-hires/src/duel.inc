@@ -22,6 +22,9 @@ DEnter
         sta CTRLPF              ; the playfield reflected, never changed
         lda #$C3                ; a button still held from before is not a press
         sta DinPrev
+        ldx optC                ; the cells a player may place, from the settings
+        lda DCellMax,x
+        sta DcellMax
         jsr DNewGame
         IFCONST CARDD
         ldx #DPLANE-1           ; the test card instead of an empty board
@@ -226,7 +229,7 @@ DLogic
         bcc .players
         lda #DST_RUN
         sta Dstate
-        lda #DSTART_DROPS
+        lda optD                ; the drops to start with, from the settings
         sta Ddrops
         sta Ddrops+1
         jmp DSeat
@@ -317,8 +320,8 @@ DLogic
         lda Dred,y
         and De
         bne .remove
-        lda DpopL,x              ; place one, up to 10
-        cmp #DSTART_CELLS
+        lda DpopL,x              ; place one, up to as many as the settings allow
+        cmp DcellMax
         bcs .next
         lda Dred,y
         ora De
@@ -570,6 +573,8 @@ DSeeds  .byte $06,$03,$02,$00,$10,$20,$38,$00   ; an R-pentomino and a glider
         .byte $06,$03,$02,$00,$60,$30,$20,$00   ; two R-pentominoes
         .byte $02,$04,$07,$00,$20,$40,$70,$00   ; two gliders, bound for the middle
 
+; the cells a player may place, in BCD, by the setting
+DCellMax    .byte $05,$06,$08,$10,$12,$15,$20
 DHalfBase   .byte 0, 8
 DFireBit    .byte $80, $40
 DDropBit    .byte 1, 2
@@ -626,8 +631,8 @@ DCellAt6
         rts
 
 ; a game's length, by the menu's setting: 240 if it says no limit
-DLimLo      .byte <DGAME_GENS, <100, <200, <500, <1000
-DLimHi      .byte >DGAME_GENS, >100, >200, >500, >1000
+DLimLo      .byte <DGAME_GENS, <100, <200, <300, <500, <800
+DLimHi      .byte >DGAME_GENS, >100, >200, >300, >500, >800
 DDropBit6   .byte 1, 2
 DPlaneOwn6  .byte 0, DBLUEOFF
 ; one note per population, mod 8: A3 C4 D4 E4 A4 C5 D5 E5 on AUDC 12

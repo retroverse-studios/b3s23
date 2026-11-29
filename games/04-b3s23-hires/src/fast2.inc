@@ -1,7 +1,6 @@
 ; fast2.inc: made by tools/make_fast.py. Do not edit.
 
-FNGAMES = 3
-FNOPTS = 5
+FNGAMES = 4
 
 ; a row's offset from the grid
 FRowOff2
@@ -22,17 +21,11 @@ FColByte
 FColMask
         .byte $10,$20,$40,$80,$80,$40,$20,$10,$08,$04,$02,$01,$01,$02,$04,$08,$10,$20,$40,$80
         .byte $80,$40,$20,$10,$08,$04,$02,$01,$01,$02,$04,$08,$10,$20,$40,$80,$08,$04,$02,$01
-; the menu's lines, six characters each, as the low bytes of their glyphs' addresses:
-; a line for each game, then one for each value of the setting
+; the menu's lines, six characters each, as the low bytes of their glyphs' addresses
 FGameWord
         .byte <(Font+50),<(Font+45),<(Font+30),<(Font+60),<(Font+40),<(Font+0)     ; 96X80
         .byte <(Font+50),<(Font+20),<(Font+0),<(Font+60),<(Font+15),<(Font+40)     ; 40X38
         .byte <(Font+50),<(Font+70),<(Font+75),<(Font+80),<(Font+85),<(Font+50)     ; DUEL 
-        .byte <(Font+50),<(Font+90),<(Font+50),<(Font+95),<(Font+95),<(Font+95)     ; G ---
-        .byte <(Font+50),<(Font+90),<(Font+50),<(Font+5),<(Font+0),<(Font+0)     ; G 100
-        .byte <(Font+50),<(Font+90),<(Font+50),<(Font+10),<(Font+0),<(Font+0)     ; G 200
-        .byte <(Font+50),<(Font+90),<(Font+50),<(Font+25),<(Font+0),<(Font+0)     ; G 500
-        .byte <(Font+50),<(Font+90),<(Font+5),<(Font+0),<(Font+0),<(Font+0)     ; G1000
-; where each game is: 0 for this program, or its program's first slice and one.
-; $FF for the line that is a setting
-FGameSlice .byte 1,0,6,$FF
+        .byte <(Font+50),<(Font+25),<(Font+80),<(Font+90),<(Font+75),<(Font+95)     ; SETUP
+; where each line leads: 0 for this program, or its program's first slice and one
+FGameSlice .byte 1,0,6,5

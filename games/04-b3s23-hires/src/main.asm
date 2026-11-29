@@ -88,7 +88,7 @@ FSOUP_SPLIT     = 95            ; soup: offsets from here up in one frame, the r
 FMENUROWS       = 19            ; the title shows rows 0-18 of the grid, lines 66-141
 FMENU_FIRST     = 146           ; the scanline the menu's first strip starts on
 FMENU_PITCH     = 15            ; scanlines from one line of the menu to the next
-FNLINES         = FNGAMES+1     ; the menu's lines: the games, then the setting
+FNLINES         = FNGAMES       ; the menu's lines
 FMENU_TAIL      = 219-(FMENU_FIRST+12+FMENU_PITCH*(FNLINES-1))  ; and from the last to overscan
 FMENU_LIT       = $0E           ; the chosen line's colour
 FMENU_DIM       = $06           ; and the others'
@@ -131,8 +131,7 @@ DST_SETUP       = 0             ; both players place their cells
 DST_RUN         = 1
 DST_OVER        = 2
 
-DSTART_CELLS    = $10           ; BCD: each player places up to 10
-DSTART_DROPS    = 3
+DSTART_CELLS    = $10           ; BCD: the console places 10. Players place what the settings say
 DMAX_DROPS      = 9
 DGAME_GENS      = 240           ; unless the menu's setting says otherwise
 DFIRST_DELAY    = 16
@@ -222,8 +221,11 @@ DbluegW = Dblueg+pgW-pgR
 
         SEG.U ram
         ORG $80
-opt     ds 1                    ; the menu's setting, kept from one program to the next: 0 for
-                                ; no limit, or 1 to 4 for 100, 200, 500 or 1,000 generations
+; The settings, kept from one program to the next. Each is a slider's
+; place on the settings screen: src/setup.inc.
+opt     ds 1                    ; generations: 0 for no limit, or 1 to 5 for 100, 200, 300, 500 or 800
+optC    ds 1                    ; Red v Blue: the cells a player may place: 5, 6, 8, 10, 12, 15 or 20
+optD    ds 1                    ; Red v Blue: the drops a player starts with, 0 to 9
 frame   ds 1
 slice   ds 1                    ; the slice to map again on the way out of the fixed ROM
 leave   ds 1                    ; go to another program at the end of this frame: its slice, and one
@@ -371,6 +373,7 @@ Drpt    ds 2                    ; stick repeat countdowns
 DsndVol ds 1
 Dflags  ds 1                    ; bit 0 red, bit 1 blue: a drop asked for
 Dlim    ds 1                    ; the timer value the engine stops at
+DcellMax ds 1                   ; the cells a player may place, in BCD
 Dai     ds 1                    ; bit 0 red, bit 1 blue: the console plays this colour
 Drng    ds 1                    ; 8-bit LFSR, never 0
 DaiTx   ds 2                    ; where the console means to drop: column
@@ -387,7 +390,29 @@ DbgCol   = DtO                  ; the background below the strip, set in line 64
 
 ; The stack has the top 12 bytes, $F4 to $FF. gates.py checks that no
 ; program goes deeper.
-        IF ramEnd > $F4 || ramEndF > $F4 || DramEnd > $F4
+; The settings screen uses the bytes from step up in its own way.
+        ORG step
+sRowNo  ds 1                    ; the row being drawn
+sLit    ds 1                    ; the row that is lit
+sPadHi  ds 1                    ; scanlines of this frame on which paddle 0's line had charged
+sPadRef ds 1                    ; that count when the lit row was lit
+sArmed  ds 1                    ; the dial has moved since then
+sSeen   ds 1                    ; a paddle is plugged in: its dial has been turned
+sWarm   ds 1                    ; frames left before the paddle's count is believed
+sPrev   ds 1                    ; held last frame: 7 right, 6 left, 5 down, 4 up, 1 a switch, 0 fire
+sT0     ds 1
+sT1     ds 1
+sT2     ds 1
+sT3     ds 1
+sTxt    ds 6*4                  ; the four rows' characters
+sFill   ds 4                    ; each row's bar, as PF2
+sCol    ds 4                    ; each row's colour
+ST48Ptr ds 12                   ; the strip
+ST48Line ds 1
+ST48Tmp ds 1
+SramEnd
+
+        IF ramEnd > $F4 || ramEndF > $F4 || DramEnd > $F4 || SramEnd > $F4
             ECHO "RAM overflows into the stack reserve"
             ERR
         ENDIF
@@ -657,7 +682,7 @@ Work
 .x
 Return  rts
 ; the generation before each of the setting's limits: its hundreds, in BCD
-GenLim  .byte $00,$01,$04,$09
+GenLim  .byte $00,$01,$02,$04,$07
 
 ; ---------------------------------------------------------------------
 ; Logic: once a frame, with the picture off.
@@ -1115,7 +1140,6 @@ Slice1End
         ECHO "slice 1 bytes free:", [$F800 - Slice1End]d
 
         include "fast.inc"
-        .byte "B3/S23 FOR THE ATARI 2600. M-NETWORK E7 CARTRIDGE: 16K ROM, 2K RAM."
 
         include "duel.inc"
 
@@ -1296,6 +1320,9 @@ Plot
         SUBROUTINE
 Reset
         COLD_START
+        lda #3                  ; the settings as they start: no limit,
+        sta optC                ; 10 cells, 3 drops
+        sta optD
         ; Emulators tell an M-Network cartridge by how it touches its
         ; hotspots. Gopher2600 looks for an lda of one, Stella for this sta.
         lda SLICE0+5
@@ -1322,7 +1349,7 @@ Reset
 ; Restart: start the program in slice Y afresh: 0, the 96 by 80 game, 2,
 ; the title and the 40 by 38 game, or 5, Red v Blue. It tells the new
 ; program where it was called from. It clears the console's RAM, but for
-; the menu's setting, and the
+; the settings, and the
 ; TIA's registers from $04 up, and jumps to the end of that slice. With
 ; the new program's own start that takes 1,600 to 2,300 cycles, so it is
 ; done in overscan, with the timer the old program set still running, and
@@ -1332,9 +1359,9 @@ Restart
         ldx #$FF                ; while the rest is cleared
         txs
         pha
-        lda #0                  ; all but the first byte, the menu's setting,
-        ldx #$7D                ; and the last
-.zp     sta opt+1,x
+        lda #0                  ; all but the first three bytes, the settings,
+        ldx #$7B                ; and the last
+.zp     sta opt+3,x
         dex
         bpl .zp
         ldx #CXCLR-NUSIZ0

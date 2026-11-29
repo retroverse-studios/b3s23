@@ -280,7 +280,7 @@ I       SET I+1
 .rts    rts
 FGenUnitEnd
 ; the setting's limits: hundreds of generations, in BCD
-FGenLim .byte $01,$02,$05,$10
+FGenLim .byte $01,$02,$03,$05,$08
 
 ; one note per population, mod 8: A3 C4 D4 E4 A4 C5 D5 E5 on AUDC 12
 FNotes  .byte 23,19,17,15,11,9,8,7

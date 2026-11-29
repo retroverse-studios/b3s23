@@ -2,7 +2,7 @@
 
 Conway's Game of Life for the Atari 2600.
 
-Version 1.1, release candidate 2. For NTSC consoles. One or two players.
+Version 1.1, release candidate 3. For NTSC consoles. One or two players.
 
 ## 1. What this is
 
@@ -46,8 +46,7 @@ Switch on and the name appears, drawn in live cells. Under it is the menu.
 | To do this | Do this |
 |---|---|
 | Choose a line | Push the joystick up or down |
-| Start the game | Press the fire button |
-| Change the setting on the last line | Push left or right |
+| Start the game, or open the settings | Press the fire button |
 
 SELECT moves down the menu and RESET starts a game, if you would sooner use the console's switches.
 
@@ -110,31 +109,52 @@ DUEL on the menu. Two colours share a board of 16 by 20 cells. Red has the left 
 
 Both colours live by the same rule. When a cell is born, it takes the colour that most of its three parents have. So your cells can give birth to more of yours, or be turned to the other side's use.
 
-**Setting up.** Red's cursor stays in the left half of the board and blue's in the right. Fire places a cell of your colour. Fire on one of your own cells takes it back. You may place up to 10. The numbers at the top are red's count, then blue's.
+**Setting up.** Red's cursor stays in the left half of the board and blue's in the right. Fire places a cell of your colour. Fire on one of your own cells takes it back. You may place up to 10, or the number the settings give. The numbers at the top are red's count, then blue's.
 
 **One player.** Place cells for your own colour and none for the other. When the game starts, the console takes the colour with no cells: it puts down ten of its own and plays against you, with a cursor and drops like yours. Place no cells at all and the console plays both sides, which is worth watching once.
 
-**Running.** RESET starts the game. Now your cursor can go anywhere. Each player has 3 drops: press fire to put a new cell of your colour under your cursor. It lands when the generation in hand ends, and only if the cell is empty. Every 32 generations, a player who still has cells earns another drop, up to 9. Your cursor shows only while you have a drop to use.
+**Running.** RESET starts the game. Now your cursor can go anywhere. Each player has 3 drops, or the number the settings give: press fire to put a new cell of your colour under your cursor. It lands when the generation in hand ends, and only if the cell is empty. Every 32 generations, a player who still has cells earns another drop, up to 9. Your cursor shows only while you have a drop to use.
 
 The bar under the numbers is the time left.
 
-**The end.** After 240 generations the game stops and the whole screen turns the colour of whoever has more cells. Grey is a draw. RESET starts again.
+**The end.** After 240 generations, or the number the settings give, the game stops and the whole screen turns the colour of whoever has more cells. Grey is a draw. RESET starts again.
 
 **SELECT is a step back.** During a game it stops for a new setup. With cells on the board it clears them. On an empty board it goes back to the title.
 
-## 8. The setting: how many generations
+## 8. The settings
 
-The last line of the menu reads `G ---`. Push left or right on it to change it.
+SETUP, the last line of the menu, opens a screen of three sliders. Each is a row: its name, its value, and a bar that grows with the value. The lit row is the one you are changing.
 
-| It reads | Life | Red v Blue |
+| Slider | What it sets | Values |
 |---|---|---|
-| `G ---` | Runs until you pause it | Lasts 240 generations |
-| `G 100` | Pauses at generation 100 | Lasts 100 |
-| `G 200` | Pauses at 200 | Lasts 200 |
-| `G 500` | Pauses at 500 | Lasts 500 |
-| `G1000` | Pauses at 1,000 | Lasts 1,000 |
+| GEN | How many generations a game runs | `---` for no limit, 100, 200, 300, 500, 800 |
+| CELL | Red v Blue: the cells each player may place | 5, 6, 8, 10, 12, 15, 20 |
+| DROP | Red v Blue: the drops each player starts with | 0 to 9 |
 
-In Life, RESET after the pause runs on past the number. The setting stays as you left it until you switch off.
+With GEN at a number, a Life game pauses when it gets there, and RESET runs it on. Red v Blue ends there. With no limit, Life runs until you pause it and Red v Blue lasts 240 generations.
+
+The settings stay as you leave them until you switch off.
+
+**With a joystick:**
+
+| To do this | Do this |
+|---|---|
+| Choose a row | Push up or down |
+| Change its value | Push left or right |
+| Go on to the next row | Press fire |
+| Go back to the title | Press fire on DONE, or use SELECT or RESET |
+
+**With a paddle**, plugged into the left socket:
+
+| To do this | Do this |
+|---|---|
+| Change the lit row's value | Turn the dial |
+| Go on to the next row | Press the button |
+| Go back to the title | Press the button on DONE |
+
+Turn the dial once before you press the button: that is how the console learns a paddle is there. A row you have just moved to keeps its value until you turn the dial again.
+
+In the browser, use the arrow keys. The mouse is not a paddle there.
 
 ## 9. The console's switches
 
@@ -174,7 +194,7 @@ In **the browser**, click the picture first:
 - Draw a glider: a row of three, one cell above its right end, and one above and to the left of that. Run it and watch it walk.
 - Set the left difficulty to A and fire a glider at a wall.
 - Run SOUP a few times. It is never the same, and it nearly always settles into the same handful of small shapes.
-- Run the GLIDER GUN with the setting at `G 500`, once with the left difficulty at B and once at A, and compare the two grids when they pause.
+- Run the GLIDER GUN with GEN at 500, once with the left difficulty at B and once at A, and compare the two grids when they pause.
 - In Red v Blue, save a drop for the moment the other colour is about to be born beside yours.
 
 ## 12. Known limits

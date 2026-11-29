@@ -358,7 +358,7 @@ The engine summed and totalled all twelve bytes of every row that had anything i
 
 ## 42. A settings screen with sliders, for a paddle or a joystick
 
-**Status:** Proposed, 2026-11-29. Not built. Michael: "Would love some settings to be sliders that the paddle controls, a button to jump between options, sliders to set."
+**Status:** Accepted in outline by decision 38, and built 2026-11-29 as proposed here. Michael: "Would love some settings to be sliders that the paddle controls, a button to jump between options, sliders to set." It has been checked with a model of a paddle. Nobody has turned a real one yet.
 
 - **A line on the title's menu, SETUP, opens it.** It takes the place of the `G ---` line of decision 32, whose setting becomes the first slider.
 - **Each setting is a row: a name, a value, and a bar** whose length is the value.
@@ -375,7 +375,16 @@ What a paddle can do elsewhere, as far as the timing has been worked out on pape
 - **On 40 by 38** a scanline has 7 cycles to spare and asking a paddle takes 8.
 - **The four-player game** will have a kernel of its own, built round asking four paddles.
 
-The headless console in `shared/tools/vcs.py` does not model paddles yet. That comes first, so that all of this can be checked.
+The headless console in `shared/tools/vcs.py` did not model paddles. It does now.
+
+As built:
+
+- **Three sliders:** GEN, with no limit, 100, 200, 300, 500 and 800. CELL, with 5, 6, 8, 10, 12, 15 and 20. DROP, with 0 to 9. The limits of decision 32 changed to fit three characters, so 1,000 became 800.
+- **The dial's place is a count of scanlines.** Every scanline of the picture that is not part of a row's words asks whether the paddle's line has charged, and the screen counts those that say yes: 149 at most. A slider's value is that count divided by its step. No timer and no arithmetic is needed to read a paddle that way.
+- **A paddle is known by a dial that has been turned.** A joystick's line never charges. The browser's emulator answers as a paddle that the mouse turns, which a first version took for a real one, so that the right arrow went on to the next row. Now a paddle is there only once its count has moved 3 scanlines from where it rested when the screen opened. And the browser player turns the emulator's paddles off.
+- **The dial has dead places.** The paddle is not asked on the scanlines that draw a row's words, about fifteen at a time in four places. A turn that begins and ends inside one of them is not seen.
+- **A row newly lit keeps its value until the dial has moved 3 scanlines.** Without that, stepping through the rows would force the dial's place on each one passed.
+- **The console is not given a level yet**, and the bigger Red v Blue board is not a slider yet, because it does not exist.
 
 ## 43. The landing page sells it the way a 1981 box did
 

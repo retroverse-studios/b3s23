@@ -293,17 +293,9 @@ say("no read of a write port, no stray write, no work past a timer",
     not run.m.bad_reads and not run.m.bad_writes and not run.m.timer_overruns,
     f"{run.m.bad_reads[:2]} {run.m.bad_writes[:2]} {run.m.timer_overruns[:2]}")
 
-# 7. the menu's setting
-run = Run(rom, sym)
-frames(run, 3)
-frames(run, 2, stick="U")                   # round to the setting's line
-frames(run, 2)
-frames(run, 2, stick="R")                   # its second value
-frames(run, 2)
-frames(run, 2, stick="U")                   # DUEL
-frames(run, 2)
-frames(run, 2, fire=True)
-frames(run, 3)
+# 7. the generations setting
+run = fresh()
+run.m.ram[sym["opt"] & 0x7F] = 1            # as the settings screen leaves it: tools/check_setup.py goes through the screen
 poke(run, {(0, 0): R, (0, 1): R, (1, 0): R, (1, 1): R, (0, 14): B, (0, 15): B, (1, 14): B, (1, 15): B})
 run.frame(reset=True)
 bars = set()
@@ -311,7 +303,7 @@ while ram(run, "state") == 1 and run.frames < 4000:
     run.frame()
     bars.add(ram(run, "bar"))
 want = mf.LIMITS[1]
-say(f"with the menu's setting at {want}, a game ends after {want} generations, and the time bar has run its 16 steps",
+say(f"with the generations setting at {want}, a game ends after {want} generations, and the time bar has run its 16 steps",
     ram(run, "state") == 2 and ram(run, "gen") == want and bars == set(range(16)),
     f"state {ram(run, 'state')}, gen {ram(run, 'gen')}, bar steps {sorted(bars)}")
 

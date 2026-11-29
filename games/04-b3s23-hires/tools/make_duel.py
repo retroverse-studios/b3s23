@@ -86,18 +86,18 @@ def bar(k):
 RENAME = re.compile(r"(?<![\w.])(PosObject|T48\w+|Text48\w*|Font\w*)(?![\w])")
 
 
-def strip_copy(shared):
-    """pos.inc, text48.inc and font.inc with a D before every name of theirs.
-    The glyph numbers and the TEXT48_STRIP macro are left out: they are
-    defined once, by the first copy."""
-    out = ["; duelstrip.inc: made by tools/make_duel.py from shared/pos.inc, text48.inc", "; and font.inc. Do not edit.", ""]
-    for name in ("pos.inc", "text48.inc", "font.inc"):
+def strip_copy(shared, prefix="D", name="duelstrip.inc", files=("pos.inc", "text48.inc", "font.inc")):
+    """Files from shared/ with `prefix` before every name of theirs. The
+    glyph numbers and the TEXT48_STRIP macro are left out: they are defined
+    once, by the first copy."""
+    out = [f"; {name}: made from shared/{', '.join(files)}. Do not edit.", ""]
+    for file in files:
         skipping = False
-        for line in open(f"{shared}/{name}").read().split("\n"):
+        for line in open(f"{shared}/{file}").read().split("\n"):
             if line.strip().startswith("MAC "):
                 skipping = True
             if not skipping and not re.match(r"GLYPH_\w+\s*=", line):
-                out.append(RENAME.sub(lambda m: "D" + m.group(1), line))
+                out.append(RENAME.sub(lambda m: prefix + m.group(1), line))
             if line.strip() == "ENDM":
                 skipping = False
     return out

@@ -14,7 +14,7 @@ export GOPHER2600 ?= $(abspath ../../.tools/gopher2600)
 all: $(ROM) life gates
 
 GEN     := src/tables.inc src/digits.inc src/patterns.inc src/fast2.inc src/fast3.inc src/fast4.inc \
-           src/dueltab.inc src/dueltab6.inc src/duelstrip.inc
+           src/dueltab.inc src/dueltab6.inc src/duelstrip.inc src/setuptab.inc src/setupstrip.inc
 
 # Each script writes three files. The first stands for all three.
 src/tables.inc: tools/make_tables.py
@@ -28,6 +28,10 @@ src/fast3.inc src/fast4.inc: src/fast2.inc
 src/dueltab.inc: tools/make_duel.py $(wildcard $(SHARED)/*.inc)
 	$(PY) tools/make_duel.py src $(SHARED)
 src/dueltab6.inc src/duelstrip.inc: src/dueltab.inc
+
+src/setuptab.inc: tools/make_setup.py tools/make_duel.py $(wildcard $(SHARED)/*.inc)
+	$(PY) tools/make_setup.py src $(SHARED)
+src/setupstrip.inc: src/setuptab.inc
 
 # Gate 1 is here too: the ROM must be exactly 16,384 bytes.
 $(ROM): $(SRC) $(GEN)
@@ -54,6 +58,7 @@ build/cardd.bin: $(SRC) $(GEN)
 # The games' own checks: patterns, generations against a reference, controls.
 life: $(ROM)
 	$(PY) tools/check_fast.py $(ROM) $(SYM)
+	$(PY) tools/check_setup.py $(ROM) $(SYM)
 	$(PY) tools/check_duel.py $(ROM) $(SYM)
 	$(PY) tools/check_life.py $(ROM) $(SYM)
 
@@ -82,7 +87,7 @@ run: $(ROM)
 	stella $(ROM)
 
 # The released ROM: a copy of the build, named with its version.
-VERSION := v1.1-rc2
+VERSION := v1.1-rc3
 release: $(ROM)
 	cp $(ROM) ../../downloads/b3s23-$(VERSION).bin
 

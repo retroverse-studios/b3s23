@@ -1,5 +1,4 @@
-; duelstrip.inc: made by tools/make_duel.py from shared/pos.inc, text48.inc
-; and font.inc. Do not edit.
+; duelstrip.inc: made from shared/pos.inc, text48.inc, font.inc. Do not edit.
 
 ; pos.inc: horizontal positioning.
 ;

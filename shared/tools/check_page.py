@@ -15,6 +15,11 @@ a screenshot of each:
    difficulty switch the right way round.
 4. The same with Black and white ticked: the cells, green in 2, have no
    colour.
+5. The settings screen, reached and worked with the arrow keys: down
+   three times and fire to open it, right twice, down, left. The second
+   row must be the lit one. If the emulator were answering as a paddle,
+   the screen would take "right" for the paddle's button and the last
+   row would be lit: the player page turns the emulator's paddles off.
 
 A headless browser takes its screenshot when the page has loaded. So the
 page is opened inside a frame, beside an image this server holds back for
@@ -97,6 +102,24 @@ def coloured_share(img):
     return sum(1 for px in data if max(px) - min(px) > 40) / max(1, len(data))
 
 
+def text_rows(img):
+    """The rows of words in a picture: (top, bottom, brightest pixel), for
+    each band of lit scanlines tall enough to be words and not a bar."""
+    w, h = img.size
+    px = img.load()
+    peak = [max(max(px[x, y]) for x in range(0, w, 2)) for y in range(h)]
+    bands, start = [], None
+    for y in range(h + 1):
+        on = y < h and peak[y] > 70
+        if on and start is None:
+            start = y
+        elif not on and start is not None:
+            if y - start >= 14:
+                bands.append((start, y, max(peak[start:y])))
+            start = None
+    return bands
+
+
 def tall_lines(img):
     """Columns of the picture lit over more than half their height."""
     w, h = img.size
@@ -138,6 +161,12 @@ def main():
         say("the cells have a colour, and with Black and white ticked they have none",
             coloured_share(game) > 0.05 and coloured_share(grey) < 0.02 and lit_share(grey) > 0.002,
             f"{coloured_share(game):.0%} of lit pixels coloured, then {coloured_share(grey):.0%}")
+        setup = picture(shot(os.path.join(args.out, "setup.png"), 9,
+                             "autostart=1&keys=down,down,down,fire,right,right,down,left"))
+        bands = text_rows(setup)
+        lit = [k for k, b in enumerate(bands) if b[2] > 190]
+        say("the settings screen opens and takes the arrow keys as a joystick: four rows of words, the second lit",
+            len(bands) == 4 and lit == [1], f"{len(bands)} rows, lit {lit}, brightness {[b[2] for b in bands]}")
     finally:
         server.shutdown()
     print(f"check_page: {'all pass' if not fails else str(fails) + ' FAILED'}. Screenshots are in {args.out}")

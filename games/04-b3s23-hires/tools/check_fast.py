@@ -6,8 +6,8 @@
 1. Power-on shows the logo and the menu, with its first line chosen. The
    stick moves the choice up and down, and SELECT moves it down. Fire or
    RESET starts the chosen game. Each piece of work between the menu's
-   lines ends well inside a scanline. The last line is a setting, the
-   number of generations a game runs, changed with left and right.
+   lines ends well inside a scanline. The last line, SETUP, opens the
+   settings screen, which tools/check_setup.py checks.
 2. Every pattern loads as tools/make_fast.py draws it.
 3. Every generation the ROM computes, with the edges wrapping and as
    walls, equals one computed in Python.
@@ -185,30 +185,13 @@ say(f"the work before each line of the menu ends between cycles {min(ends)} and 
     len(ends) == mf.LINES ** 2 and 8 <= min(ends) and max(ends) <= 60)
 
 menu = fresh(start=False)
-before = ram(menu, "opt")
 push(menu, "R")
 push(menu, "L")
-say("the setting starts at no limit, and left and right do nothing on a game's line",
-    before == 0 and ram(menu, "opt") == 0 and ram(menu, "game") == 0)
-push(menu, "U")                             # round to the last line, the setting
-seen = []
-for stick in ["R"] * len(mf.LIMITS) + ["L", "L"]:
-    push(menu, stick)
-    seen.append(ram(menu, "opt"))
-n = len(mf.LIMITS)
-want = [(k + 1) % n for k in range(n)] + [n - 1, n - 2]
-say(f"on the setting's line, right and left step through its {n} values and round", seen == want, f"{seen}")
-ends = []
-for _ in mf.LIMITS:
-    ends += menu_cycles(menu)
-    push(menu, "R")
-say(f"and the menu's work still ends inside its scanlines for every value: cycles {min(ends)} to {max(ends)}",
-    8 <= min(ends) and max(ends) <= 60)
-at = ram(menu, "opt")
+say("left and right do nothing on the menu", ram(menu, "game") == 0 and ram(menu, "slice") == FAST)
+push(menu, "U")                             # round to the last line, SETUP
 menu.frame(fire=True)
 frames(menu, 3)
-say("fire on the setting's line steps it on and starts nothing",
-    ram(menu, "opt") == (at + 1) % n and ram(menu, "slice") == FAST and ram(menu, "state") == TITLE)
+say("fire on SETUP opens the settings screen", ram(menu, "slice") == 4, f"slice {ram(menu, 'slice')}")
 menu = fresh(start=False)
 frames(menu, 2, stick="D")
 frames(menu, 2)
@@ -458,13 +441,11 @@ say("both voices, sounding in the 96 by 80 game, are silent from the first frame
 
 # 9. the setting
 def with_limit(k, line):
-    """A console on the title with the setting at value k and the menu on `line`."""
+    """A console on the title with the generations setting at value k, put
+    there as the settings screen would leave it, and the menu on `line`."""
     run = Run(rom, sym)
     frames(run, 3)
-    push(run, "U")
-    for _ in range(k):
-        push(run, "R")
-    push(run, "D")                          # round to the first line
+    run.m.ram[addr("opt")] = k
     for _ in range(line):
         push(run, "D")
     return run
@@ -503,7 +484,8 @@ say("and back on the title the setting is as it was left", ram(run, "slice") == 
     f"opt {ram(run, 'opt')}")
 run = Run(rom, sym, ram_fill="random", seed=7)
 frames(run, 3)
-say("a cold start with random RAM has the setting at no limit", ram(run, "opt") == 0)
+say("a cold start with random RAM has the settings as they start: no limit, 10 cells, 3 drops",
+    (ram(run, "opt"), ram(run, "optC"), ram(run, "optD")) == (0, 3, 3))
 
 print(f"check_fast: {'all pass' if not fails else str(fails) + ' FAILED'}")
 sys.exit(1 if fails else 0)

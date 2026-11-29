@@ -10,7 +10,7 @@ The name is the rule: a cell is born on 3 neighbours and survives on 2 or 3.
 
 **The landing page:** <https://b3s23.retroverse.studio/>. It has the game running in the browser, the ROM, the manual and the source.
 
-- **The ROM:** [`downloads/b3s23-v1.1-rc2.bin`](downloads/b3s23-v1.1-rc2.bin), the newest build, and [`downloads/b3s23-v1.0.bin`](downloads/b3s23-v1.0.bin), version 1.0. A 16K cartridge of type E7, for Stella or a Harmony cartridge.
+- **The ROM:** [`downloads/b3s23-v1.1-rc3.bin`](downloads/b3s23-v1.1-rc3.bin), the newest build, and [`downloads/b3s23-v1.0.bin`](downloads/b3s23-v1.0.bin), version 1.0. A 16K cartridge of type E7, for Stella or a Harmony cartridge.
 - **The manual:** [`games/04-b3s23-hires/MANUAL.md`](games/04-b3s23-hires/MANUAL.md). It also says why the game is called B3/S23.
 - **The plain 4K version:** [`downloads/b3s23-4k-v1.0-rc1.bin`](downloads/b3s23-4k-v1.0-rc1.bin).
 
@@ -24,7 +24,7 @@ To see the landing page on your own computer, run `python3 -m http.server` in th
 
 The newest cartridge: its title, and its 96 by 80 game with two frames laid over each other. `make look` in `games/04-b3s23-hires` draws the second.
 
-- **The one binary**, in `games/04-b3s23-hires`. It starts on a title whose logo is made of live cells, and comes alive if left alone. The joystick moves up and down a menu of games, and fire starts one. The menu's last line sets how many generations a game runs.
+- **The one binary**, in `games/04-b3s23-hires`. It starts on a title whose logo is made of live cells, and comes alive if left alone. The joystick moves up and down a menu of games, and fire starts one. The menu's last line opens a screen of sliders, worked with the joystick or with a paddle's dial: how long a game runs, and Red v Blue's cells and drops.
   - **96 by 80 cells**, 7,680 of them, drawn the way CommaVid's Video Life drew them in 1981, with flicker. A one-pixel cursor, nine patterns, a status line with the pattern's name and the generation count, walls or wrapping edges, a note for each generation. The glider gun runs at 6 generations a second, a single glider at 12, a full random field at 1.
   - **40 by 38 cells** across the whole screen, with no flicker, at 6.2 generations a second. Nine patterns, the Gosper glider gun among them.
   - **Red v Blue**, the DUEL line: the two-player game below, moved in as it is.

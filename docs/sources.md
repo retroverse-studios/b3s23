@@ -21,6 +21,7 @@ The last column matters. Most forum pages could not be opened, so the claim was 
 | Video Life: a 2,048-byte ROM, a grid of 96 by 80 in 960 bytes of cartridge RAM, two scanlines a cell, alternate columns on alternate frames | `docs/reference/video-life/measure_video_life.py`, run on a copy of the ROM that Michael downloaded from Atari Mania on 2026-11-28. The ROM is not in the repository |
 | Cartridge 4: its speeds, how much of a frame the engine gets, that its patterns behave as named, how long the move between its two programs takes, and every check in its `SPEC.md` | `games/04-b3s23-hires/tools/check_life.py`, `check_fast.py`, `check_duel.py`, the three picture checks and `timing.py`, run by `make` and `make pictures` there |
 | The browser player runs the ROM: the title, the 96 by 80 game, and its Walls and Black and white boxes the right way round | `shared/tools/check_page.py`, in headless Chrome, 2026-11-29. It needs Chrome and is not part of `make` |
+| The settings screen with a joystick and with a paddle, and that the games obey the settings | `games/04-b3s23-hires/tools/check_setup.py`. The paddle is a model in `shared/tools/vcs.py`, built from memory of how a paddle works and not checked against a real one |
 | Cartridge 3: its speed and every check in its `SPEC.md` | `games/03-b3s23-sc/tools/`, run by `make` and `make pictures` there |
 | Video Life's power-on sweep, and that it draws and changes a pattern when left alone | Runs on the same copy with scripts that were not kept. Not reproducible from the repository |
 

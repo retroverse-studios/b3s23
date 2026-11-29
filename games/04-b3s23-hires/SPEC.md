@@ -12,24 +12,38 @@ The folder and the ROM are still called `hires`, from when this was only the 96 
 
 ### The title
 
-The logo, B3/S23, drawn in live cells, changing hue as it waits. Under it is the menu, a line for each game: 96X80 and 40X38, which are Life for one player named by its grid, and DUEL, which is Red v Blue. The last line is a setting: the number of generations a game runs. The chosen line is brighter and has an arrow.
+The logo, B3/S23, drawn in live cells, changing hue as it waits. Under it is the menu: 96X80 and 40X38, which are Life for one player named by its grid, DUEL, which is Red v Blue, and SETUP, which opens the settings. The chosen line is brighter and has an arrow.
 
 | Control | What it does |
 |---|---|
 | Joystick up and down | Move the choice. It goes round at both ends. One push is one line |
 | SELECT | The same as down |
-| Fire or RESET | Start the chosen game. On the setting's line, the next value |
-| Joystick left and right | On the setting's line, the value before or the next |
+| Fire or RESET | Start the chosen game, or open the settings |
 
 Left alone for about eight seconds, the menu goes and the logo comes alive where it is. It runs by the rule for 300 generations, then the title comes back. Any button or a push of the stick stops the show.
 
-**The setting** reads `G ---` for no limit, or `G 100`, `G 200`, `G 500` or `G1000`. It starts at no limit and is kept until the console is switched off.
-
-- In both Life games, the run pauses when the count reaches the number. RESET runs it on from there.
-- Red v Blue ends at the number. With no limit it runs its usual 240.
-- It does not change the title's own show.
-
 The four-player game will be one more line. The screen has room for five.
+
+### The settings
+
+Three sliders and DONE. Each slider is a row: its name, its value, and under them a bar that grows from the middle with the value. The lit row is brighter.
+
+| Slider | What it sets | Values |
+|---|---|---|
+| GEN | How many generations a game runs. A Life game pauses there and RESET runs it on. Red v Blue ends there, and with no limit runs 240. It does not change the title's own show | `---` for no limit, 100, 200, 300, 500, 800 |
+| CELL | Red v Blue: the cells each player may place | 5, 6, 8, 10, 12, 15, 20 |
+| DROP | Red v Blue: the drops each player starts with | 0 to 9 |
+
+They start at no limit, 10 and 3, and are kept until the console is switched off.
+
+| Control | With a joystick | With a paddle in the left socket |
+|---|---|---|
+| Choose a row | Up and down | |
+| Change the lit row's value | Left and right | The dial |
+| Go on to the next row. On DONE, back to the title | Fire | The button |
+| Back to the title | SELECT or RESET | |
+
+The console takes a paddle to be there once its dial has been turned. Until then the button means what a joystick's "right" means. A row newly lit keeps its value until the dial is turned.
 
 ### Life on 96 by 80
 
@@ -114,18 +128,18 @@ Red v Blue runs at 5.5 generations a second, from `tools/check_duel.py`. A gener
 | `$F800-$F9FF` | One of four 256-byte pages of RAM: written at `$F800`, read at `$F900` |
 | `$FA00-$FFFF` | The last 1.5K of the ROM, always there |
 
-Three programs share the cartridge. Each has its own frame, kernel and engine.
+Four programs share the cartridge: the 96 by 80 game, the title with the 40 by 38 game, Red v Blue, and the settings screen. Each has its own frame and kernel.
 
 | Slice | What | Free |
 |---|---|---|
 | 0 | 96 by 80: the frame, the controls, the status line and its kernel, the sound | 710 bytes |
 | 1 | 96 by 80: the pattern loader, the patterns and their names, 256 bytes of noise for the soup | 779 bytes |
-| 2 | The title and 40 by 38: the frame, the kernels, the controls, the strip | 25 bytes |
+| 2 | The title and 40 by 38: the frame, the kernels, the controls, the strip | 88 bytes |
 | 3 | 40 by 38: the engine and its two tables of 256 | 256 bytes |
-| 4 | 40 by 38: the pattern loader and the patterns | 1,367 bytes |
+| 4 | 40 by 38: the pattern loader and the patterns. The settings screen, a program of its own, with a third copy of the strip | 262 bytes |
 | 5 | Red v Blue: the frame, the kernel, the controls, the console as a player, its own copy of the strip | 544 bytes |
 | 6 | Red v Blue: the engine and a table of 256 | 256 bytes |
-| The last 1.5K | 96 by 80: the grid's kernel and the engine. For all three: reset, the move between programs, calls between slices | 30 bytes |
+| The last 1.5K | 96 by 80: the grid's kernel and the engine. For all three: reset, the move between programs, calls between slices | 24 bytes |
 
 **The 96 by 80 grid** is in the 1K block. While that block is mapped, the only ROM in reach is the last 1.5K. So that 1.5K holds everything that touches the grid: the grid's kernel, the engine, and three small routines that set a cell, copy 20 bytes into the grid, and return to a slice.
 
@@ -139,9 +153,9 @@ RAM page 0 holds that engine's working space, the status line as twelve arrays o
 
 The strip of six characters is needed in slice 2 and in slice 5, and a slice cannot reach another slice's code. So `tools/make_duel.py` writes slice 5 a copy of it from `shared/`, with a D in front of every name.
 
-RAM page 3 is unused.
+RAM page 3 is unused. The settings screen uses no cartridge RAM.
 
-**Moving between the programs.** The console's 128 bytes of RAM are shared: each program lays its own variables over them. So a move clears that RAM and the TIA's registers, maps the other program's first slice and jumps to a fixed address at the end of it. That takes 2,276 cycles on the way to the 96 by 80 game and 1,598 on the way back. It is done at the start of overscan, with the old program's timer still running, and the new program begins by waiting for that timer. So no frame is cut short or stretched. A button still held from before the move is not taken as a new press. The new program is told which slice it came from, which is how the title puts its arrow back on the game just left. One byte is not cleared: the menu's setting, which all three programs read.
+**Moving between the programs.** The console's 128 bytes of RAM are shared: each program lays its own variables over them. So a move clears that RAM and the TIA's registers, maps the other program's first slice and jumps to a fixed address at the end of it. That takes 2,276 cycles on the way to the 96 by 80 game and 1,598 on the way back. It is done at the start of overscan, with the old program's timer still running, and the new program begins by waiting for that timer. So no frame is cut short or stretched. A button still held from before the move is not taken as a new press. The new program is told which slice it came from, which is how the title puts its arrow back on the game just left. Three bytes are not cleared: the settings, which every program reads.
 
 ## 5. The frames
 
@@ -183,6 +197,20 @@ Red v Blue:
 | 66 to 225 | The board: twenty rows of four line pairs |
 | 226 | The bottom wall, or nothing |
 | 227 to 261 | Picture off: the engine |
+
+The settings:
+
+| Lines | What |
+|---|---|
+| 0 to 2 | VSYNC |
+| 3 to 21 | Picture off: the controls |
+| 22 | The picture on, and the paddles' lines let go |
+| 23 to 36 | Blank |
+| 37 to 140 | Four rows of 26 lines: two to set up the words, twelve of words, a gap, a bar of three lines, a gap |
+| 141 to 231 | Blank |
+| 232 to 261 | Picture off, and the paddles' lines held at ground |
+
+Every line from 23 to 231 that is not setting up or drawing words asks the paddle whether its line has charged: 149 lines. This frame is counted in scanlines, with no timer inside the picture.
 
 The title:
 
@@ -275,17 +303,18 @@ Red v Blue's engine is cartridge 2's, unchanged but for where the board is. It w
 
 ## 8. Checks
 
-`make` runs the first four. All pass as of 2026-11-29.
+`make` runs the first five. All pass as of 2026-11-29.
 
 | Check | Tool | What it proves |
 |---|---|---|
-| Gates 1 to 5 | `shared/tools/gates.py` with `tools/timing.py` | 16,384 bytes, documented opcodes, no read of a RAM write port, the stack within 12 bytes, a cold boot with random RAM runs like a clean one, 104,704 frames all 262 lines with the picture on and off on one of the three programs' lines, 120 million kernel writes inside their windows, no frame's work past its timer. The random runs wander through the title and all three games |
+| Gates 1 to 5 | `shared/tools/gates.py` with `tools/timing.py` | 16,384 bytes, documented opcodes, no read of a RAM write port, the stack within 12 bytes, a cold boot with random RAM runs like a clean one, 104,762 frames all 262 lines with the picture on and off on one of the four programs' lines, 116 million kernel writes inside their windows, no frame's work past its timer. The random runs wander through the title, the settings and all three games |
 | The title and 40 by 38 | `tools/check_fast.py` | Power-on. The menu: the stick, SELECT, fire and RESET, the setting and its five values, and where the work between its lines ends. Every pattern as drawn. 640 generations equal Python's, with both kinds of edge. The longest unit of work. The controls, with fire held still to run. The title's show and its return. The move to the 96 by 80 game and back: every frame whole, 2,276 cycles one way and 1,598 the other, a held button not taken as a press, both voices silenced. With the setting at 100, both Life games pause at generation 100, and the setting is still there afterwards |
+| The settings | `tools/check_setup.py` | SETUP opens it. With a joystick: every row, every value of every slider and its ends, the words and the bar following the value, fire and SELECT leaving with the settings kept. With a model of a paddle: not noticed until it is turned, the dial reaching every value, a row newly lit keeping its value until the dial moves, the button going on and leaving. A joystick never taken for a paddle. Red v Blue obeying CELL, DROP and GEN |
 | Red v Blue | `tools/check_duel.py` | DUEL on the menu starts it. 1,600 generations from 16 random two-colour boards equal Immigration computed in Python, with both kinds of edge, and the counts on the strip match the board each time. The longest unit. Setup halves, the 10-cell limit, taking back, no placing on the other colour. Three drops, a drop landing at the end of its generation, a drop earned at 32. The end at 240 and the winner's colour. SELECT's three steps back, and the title's arrow on DUEL afterwards. With the setting at 100, the game ends at 100 and the bar runs its 16 positions. The console takes a colour that placed nothing, starts it with one of its four sets, moves its cursor a cell at a time and asks for drops through a whole game |
 | 96 by 80 | `tools/check_life.py` | The patterns behave as named. The start from the title. 664 generations equal Python's, with both kinds of edge: the gun, an R-pentomino, gliders over every corner, cells along every edge, random fields. All units of work end with time on the timer. Pause, the cursor, flipping and painting, fire held still to run, one generation at a time, every pattern as SELECT loads it, the status line's text, the sound |
 | The pictures | `tools/check_picture.py`, `check_fast_picture.py` and `check_duel_picture.py` (`make pictures`) | A test card for each game in Gopher2600. 96 by 80, over two frames: each cell lit on both its lines in its own frame, dark in the other, the cursor one pixel on its cell, and with walls a box round the grid and nothing else changed. 40 by 38: every cell on all four of its lines, and the cursor on its cell. Red v Blue: every cell red on the first line of each pair and blue on the second, the time bar, both cursors |
 | Scenes | `shared/tools/scenes.py` (`make pictures`) | Fourteen approved pictures of one frame each: the title with each line of its menu chosen, the logo alive, three of the 40 by 38 game, three of the 96 by 80 game, and three of Red v Blue |
-| The browser | `shared/tools/check_page.py`, run by hand | In headless Chrome, the player on the landing page runs this ROM: the title, then the 96 by 80 game, with its Walls and Black and white boxes working the right switches |
+| The browser | `shared/tools/check_page.py`, run by hand | In headless Chrome, the player on the landing page runs this ROM: the title, then the 96 by 80 game, with its Walls and Black and white boxes working the right switches, and the settings screen taking the arrow keys as a joystick |
 
 `make look` lays two frames of the 96 by 80 game over each other, which is nearer to what the eye sees.
 
@@ -295,7 +324,8 @@ Not checked yet:
 - A real console, and how the flicker looks on a real television. Michael has a Harmony cartridge to try it with.
 - The sound, by ear.
 - Whether a one-pixel cursor is easy enough to see and to steer across 96 columns with a joystick.
-- Whether 96X80, 40X38 and DUEL are the right names for a menu, whether `G ---` reads as a number of generations, and whether the menu is easy to read.
+- Whether 96X80, 40X38, DUEL and SETUP are the right names for a menu, and whether the menu is easy to read.
+- The settings screen with a real paddle. The check uses a model of one. How far the dial has to turn, whether its value holds steady, and how the dead places feel, are unknown.
 - Red v Blue, played by two people. Whether its rules make a good game.
 - Whether the console is any fun to play against. It has only been watched playing itself.
 
@@ -316,5 +346,5 @@ Not checked yet:
 
 Decision 38 has the list for version 1.1:
 
-1. A bigger board for Red v Blue, as a setting.
-2. A settings screen worked with a paddle, the paddle as a fast cursor, and four players on paddles.
+1. A bigger board for Red v Blue, as a slider on the settings screen.
+2. The paddle as a fast cursor, if a way is found, and four players on paddles.

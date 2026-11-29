@@ -50,16 +50,17 @@ GLYPHS = {
 
 # The title's menu, top to bottom: five characters each. A line of the
 # menu is six: the first is blank, or an arrow on the line that is chosen.
-GAMES = ["96X80", "40X38", "DUEL "]
-# The slice each game's program starts in, or None for the one this slice is.
-GAME_SLICES = [0, None, 5]
+GAMES = ["96X80", "40X38", "DUEL ", "SETUP"]
+# The slice each line's program starts in, or None for the one this slice is.
+# SETUP is the settings screen, in slice 4.
+GAME_SLICES = [0, None, 5, 4]
+# S is drawn with the 5's glyph.
 GLYPH_CODES = {**{str(d): d for d in range(10)}, " ": 10, "X": 12, "D": 14, "U": 15, "E": 16, "L": 17,
-               "G": 18, "-": 19}
-# The menu's last line is a setting: how many generations a game runs. The
-# stick, pushed left or right, steps through these. None is no limit.
-LIMITS = [None, 100, 200, 500, 1000]
-LIMIT_WORDS = ["G ---", "G 100", "G 200", "G 500", "G1000"]
-LINES = len(GAMES) + 1          # the menu's lines: the games, then the setting
+               "T": 18, "P": 19, "S": 5}
+# The settings screen's first slider: how many generations a game runs.
+# None is no limit.
+LIMITS = [None, 100, 200, 300, 500, 800]
+LINES = len(GAMES)              # the menu's lines
 MENU_ROWS = 19                  # the title shows rows 0-18 of the grid, and the menu below them
 LOGO_TOP = 3                    # the logo's first row
 
@@ -251,8 +252,7 @@ def main():
     offs = [row_off(r) for r in range(ROWS + 1)]
 
     t2 = [HEAD.format("fast2.inc"), "",
-          f"FNGAMES = {len(GAMES)}",
-          f"FNOPTS = {len(LIMITS)}", "",
+          f"FNGAMES = {len(GAMES)}", "",
           "; a row's offset from the grid",
           "FRowOff2"] + bytes_lines(offs) + [
           "; the kernel's index while it draws a row",
@@ -260,15 +260,13 @@ def main():
           "; a column's byte in its row, and its mask",
           "FColByte"] + bytes_lines([bit_of(c)[0] for c in range(COLS)], 20) + [
           "FColMask"] + bytes_lines([bit_of(c)[1] for c in range(COLS)], 20) + [
-          "; the menu's lines, six characters each, as the low bytes of their glyphs' addresses:",
-          "; a line for each game, then one for each value of the setting",
+          "; the menu's lines, six characters each, as the low bytes of their glyphs' addresses",
           "FGameWord"]
-    for g in GAMES + LIMIT_WORDS:
+    for g in GAMES:
         assert len(g) == 5
         t2.append("        .byte " + ",".join(f"<(Font+{5 * GLYPH_CODES[ch]})" for ch in " " + g) + f"     ; {g}")
-    t2 += ["; where each game is: 0 for this program, or its program's first slice and one.",
-           "; $FF for the line that is a setting",
-           "FGameSlice .byte " + ",".join("0" if sl is None else str(sl + 1) for sl in GAME_SLICES) + ",$FF"]
+    t2 += ["; where each line leads: 0 for this program, or its program's first slice and one",
+           "FGameSlice .byte " + ",".join("0" if sl is None else str(sl + 1) for sl in GAME_SLICES)]
     open(f"{out}/fast2.inc", "w").write("\n".join(t2) + "\n")
 
     aswap = [((b << 1) & 0xEE) | ((b >> 4) & 1) | ((b & 1) << 4) for b in range(256)]

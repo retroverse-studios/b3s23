@@ -154,6 +154,13 @@ class Machine:
         self.swchb = 0xFF & ~(SW_LEFT_A | SW_RIGHT_A)   # colour, both difficulties at B
         self.inpt4 = 0x80
         self.inpt5 = 0x80
+        # Paddles. Each of INPT0-3 reads high once its capacitor has charged.
+        # VBLANK's bit 7 holds all four at ground, and they start to charge
+        # when it is cleared. `paddles` is, for each, how many scanlines
+        # that takes, or None with no paddle plugged in: then it never charges.
+        self.paddles = [None, None, None, None]
+        self.pad_dump = False             # VBLANK bit 7 is set
+        self.pad_release = 0              # the clock when it was last cleared
         self.tia = bytearray(64)          # last value written to each TIA register
         # what the gates read
         self.writes = []                  # TIA writes while logging: (line, landing, reg, value, pc)
@@ -237,6 +244,11 @@ class Machine:
             return self.inpt4
         if r == 0x0D:
             return self.inpt5
+        if 0x08 <= r <= 0x0B:                             # INPT0-3: the paddles
+            lines = self.paddles[r - 0x08]
+            if lines is None or self.pad_dump:
+                return 0
+            return 0x80 if self.clk - self.pad_release >= lines * 76 else 0
         if r >= 0x08:
             return 0x80
         return 0                                          # collision latches: not modelled
@@ -283,6 +295,9 @@ class Machine:
             self.vsync_cycles.append((line, landing))
         elif r == VBLANK:
             (self.vblank_on_lines if v & 2 else self.vblank_off_lines).append(line)
+            if self.pad_dump and not v & 0x80:
+                self.pad_release = self.clk
+            self.pad_dump = bool(v & 0x80)
         if self.on_tia is not None:
             self.on_tia(line, landing, r, v, self.op_pc)
         if self.logging:
@@ -582,12 +597,20 @@ class Machine:
 
     # ---- inputs --------------------------------------------------------
     def set_inputs(self, stick="", fire=False, select=False, reset=False,
-                   left_a=False, right_a=False, bw=False, stick1="", fire1=False):
+                   left_a=False, right_a=False, bw=False, stick1="", fire1=False,
+                   paddles=(None, None, None, None), pfire=()):
+        """`paddles`: for each of the four, the scanlines its line takes to
+        charge, or None with none plugged in. `pfire`: the numbers of the
+        paddles whose buttons are down. A paddle's button comes in on the pin
+        a joystick uses for right or left."""
         self.swcha = 0xFF
         for k in stick:
             self.swcha &= ~STICK[k] & 0xFF
         for k in stick1:
             self.swcha &= ~STICK1[k] & 0xFF
+        for k in pfire:
+            self.swcha &= ~(0x80, 0x40, 0x08, 0x04)[k] & 0xFF
+        self.paddles = list(paddles)
         self.inpt4 = 0 if fire else 0x80
         self.inpt5 = 0 if fire1 else 0x80
         b = 0xFF

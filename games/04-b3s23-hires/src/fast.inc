@@ -23,8 +23,8 @@ GLYPH_ARROW     = 13
         .byte $FC,$CC,$CC,$CC,$CC   ; 15: U   #.# #.# #.# #.# ###
         .byte $FC,$C0,$FC,$C0,$FC   ; 16: E   ### #.. ### #.. ###
         .byte $FC,$C0,$C0,$C0,$C0   ; 17: L   #.. #.. #.. #.. ###
-        .byte $FC,$CC,$CC,$C0,$FC   ; 18: G   ### #.. #.# #.# ###
-        .byte $00,$00,$FC,$00,$00   ; 19: a dash
+        .byte $30,$30,$30,$30,$FC   ; 18: T   ### .#. .#. .#. .#.
+        .byte $C0,$C0,$FC,$CC,$FC   ; 19: P   ### #.# ### #.. #..
 FontEndX
         SAME_PAGE Font, FontEndX-1
 
@@ -55,10 +55,13 @@ FEnter
         sta inPrev
         lda #$F0                ; nor a stick
         sta stPrev
-        ldx #0                  ; the menu's line: the game just left
+        ldx #0                  ; the menu's line: the one just left
         lda from
         beq .line
-        ldx #FNGAMES-1          ; Red v Blue, the last
+        ldx #2                  ; Red v Blue, from slice 5
+        cmp #5
+        beq .line
+        inx                     ; the settings, from slice 4
 .line   stx game
         IFCONST CARD40
         lda #FNPAT              ; the test card sits after the patterns
@@ -239,16 +242,11 @@ FLogoEnd
         nop
         nop
         nop                     ; 30
-FMenuLine                       ; ends two lines on, at about cycle 30
+FMenuLine                       ; ends two lines on, at about cycle 20
         inc s0
-        lda s0
-        cmp #FNGAMES            ; the last line is the setting, and its words
-        bne .text               ; follow the games' in the table, one row
-        clc                     ; for each value
-        adc opt
-.text   sta ts                  ; the row's last character: 6 * row + 5
+        lda s0                  ; the line's last character: 6 * line + 5
         asl
-        adc ts
+        adc s0
         asl
         adc #5
         tay
@@ -360,23 +358,7 @@ FLogic
         lda ts
         and #$10
         bne .up
-        ldx game                ; left or right: only the setting's line
-        cpx #FNGAMES            ; takes them
-        bne .moved
-        bit ts
-        bmi .more
-        dec opt                 ; left: the value before, and round
-        bpl .moved
-        lda #FNOPTS-1
-        sta opt
-        bne .moved              ; always
-.more   inc opt                 ; right: the next value, and round
-        lda opt
-        cmp #FNOPTS
-        bcc .moved
-        lda #0
-        sta opt
-        beq .moved              ; always
+        rts                     ; left or right: nothing on this menu
 .down   inc game                ; down, and round to the top
         lda game
         cmp #FNLINES
@@ -396,7 +378,6 @@ FLogic
         ldx game
         lda FGameSlice,x
         beq .mine
-        bmi .more               ; on the setting's line it steps the value on
         sta leave               ; another program: its slice, and one
         rts
 .mine   lda #0
@@ -731,6 +712,13 @@ FLoadFill
         rts
 
         include "fast4.inc"
+        .byte "B3/S23 FOR THE ATARI 2600. M-NETWORK E7 CARTRIDGE: 16K ROM, 2K RAM."
+
+; The settings screen shares this slice. It is a program of its own.
+        include "setup.inc"
 
 Slice4End
-        ECHO "slice 4 bytes free:", [$F800 - Slice4End]d
+        ECHO "slice 4 bytes free:", [$F7FD - Slice4End]d
+        ORG $27FD, $FF
+        RORG $F7FD
+        jmp SEnter              ; where Restart comes in

@@ -2,7 +2,7 @@
 lines and ROM size. See shared/tools/gates.py.
 
 The ROM holds three programs with a frame each: the 96 by 80 game, the
-title with the 40 by 38 game, and Red v Blue.
+title with the 40 by 38 game, Red v Blue, and the settings screen.
 
 The 96 by 80 game.
 
@@ -50,6 +50,7 @@ BOARD = {"WSYNC": ANY, "PF2": [(1, 37), (48, 48)], "COLUPF": EARLY,
          "ENAM0": [(1, 37)], "ENAM1": [(1, 37)]}
 
 KERNELS = {
+    "the settings: a strip": ("SText48", "SText48End", TEXT48, 4),
     "Red v Blue: the strip": ("DText48", "DText48End", TEXT48, 5),
     "Red v Blue: board setup": ("DBoard", "DBoardLine", {
         "WSYNC": ANY, "COLUP0": ANY, "COLUP1": ANY, "NUSIZ0": ANY, "NUSIZ1": ANY, "COLUBK": ANY,
@@ -80,16 +81,19 @@ KERNELS = {
 
 ROM_SIZE = 16384
 KERNEL_BANK = None              # each kernel says where it is
-VBLANK_LINES = [(48, 221), (52, 219), (52, 227)]    # 96 by 80, the title and 40 by 38, Red v Blue
+VBLANK_LINES = [(48, 221), (52, 219), (52, 227), (22, 232)]     # 96 by 80, the title and 40 by 38, Red v Blue, the settings
 STACK_RESERVED = 12             # six calls deep: the loader plotting a cell
 
 SELECT = [(1, {"select": True}), (3, {})]
 
 WALK = [
     (60, {}),                                   # the title
-    (2, {"stick": "U"}), (5, {}),               # the menu: up, round to the last line, the setting
+    (2, {"stick": "U"}), (5, {}),               # the menu: up, round to the last line, SETUP
+    (2, {"fire": True}), (20, {}),              # the settings
     (2, {"stick": "R"}), (5, {}), (2, {"stick": "R"}), (5, {}),     # 200 generations
-    (2, {"stick": "L"}), (5, {}), (2, {"fire": True}), (5, {}),     # 100, then 200 again
+    (2, {"stick": "D"}), (5, {}), (2, {"stick": "L"}), (5, {}),     # 8 cells
+    (2, {"stick": "U"}), (5, {}), (2, {"stick": "U"}), (5, {}),     # round to DONE
+    (2, {"fire": True}), (20, {}),              # the title again, on SETUP
     (2, {"stick": "D"}), (5, {}),               # down, round to the first
     (2, {"stick": "D"}), (5, {}),               # 40 by 38
     (1, {"reset": True}), (20, {}),             # start: the acorn, edit mode
@@ -119,7 +123,7 @@ WALK = [
     (200, {"left_a": True}),
     (100, {}),
     *[(2, {"select": True}), (30, {})] * 8,     # every pattern, then the title
-    (2, {"stick": "U"}), (5, {}), (2, {"stick": "U"}), (5, {}),     # the menu: up and round, to DUEL
+    (2, {"stick": "U"}), (5, {}), (2, {"stick": "U"}), (5, {}),     # the menu: up and round, past SETUP to DUEL
     (2, {"fire": True}), (30, {}),              # Red v Blue, setting up
     (60, {"stick": "U", "stick1": "D"}),
     (1, {"fire": True, "fire1": True}), (2, {}),

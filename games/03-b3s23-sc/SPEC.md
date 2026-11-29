@@ -2,7 +2,7 @@
 
 The one binary Michael asked for, as far as it is built. 8K of ROM in two banks (F8) with a Superchip: the console's 128 bytes of RAM and 128 more on the cartridge. NTSC. Documented opcodes only.
 
-**Status, 2026-11-28:** a title and Life on a 40 by 38 grid. Every check below passes. Nobody has played it yet, in Stella or on a console. Red v Blue and the four-player game are not in it yet; section 8 has the plan.
+**Status, 2026-11-29:** overtaken. Its title and its game are now in cartridge 4, `games/04-b3s23-hires`, and nothing more will be added here. What follows describes it as it was left on 2026-11-28: a title and Life on a 40 by 38 grid. Every check below passes. Nobody has played it yet, in Stella or on a console. Red v Blue and the four-player game are not in it yet; section 8 has the plan.
 
 ## 1. What the player sees
 

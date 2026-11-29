@@ -62,7 +62,9 @@ OVERSCAN_TIM    = 35            ; 35 * 64 = 2,240 cycles, 29.5 lines
         bne .cs_clear
         ENDM
 
-        MAC FRAME_START
+; A ROM with more than one frame uses FRAME_START_T and OVERSCAN_START_T,
+; which take the timer's value.
+        MAC FRAME_START_T
         lda #2
         sta WSYNC
         sta VSYNC               ; line 0
@@ -71,8 +73,12 @@ OVERSCAN_TIM    = 35            ; 35 * 64 = 2,240 cycles, 29.5 lines
         lda #0
         sta WSYNC
         sta VSYNC               ; off at the start of line 3
-        lda #VBLANK_TIM
+        lda #{1}
         sta TIM64T
+        ENDM
+
+        MAC FRAME_START
+        FRAME_START_T VBLANK_TIM
         ENDM
 
         MAC VBLANK_END
@@ -88,11 +94,15 @@ OVERSCAN_TIM    = 35            ; 35 * 64 = 2,240 cycles, 29.5 lines
         sta VBLANK              ; picture on, early in line 40
         ENDM
 
-        MAC OVERSCAN_START
+        MAC OVERSCAN_START_T
         lda #2
         sta VBLANK              ; picture off, early in line 232
-        lda #OVERSCAN_TIM
+        lda #{1}
         sta TIM64T
+        ENDM
+
+        MAC OVERSCAN_START
+        OVERSCAN_START_T OVERSCAN_TIM
         ENDM
 
         MAC OVERSCAN_END

@@ -2,7 +2,7 @@
 """The high-resolution test card: first on the headless 6507, then in
 Gopher2600, cell by cell.
 
-    python3 tools/check_picture.py build/hires.bin build/hires.sym
+    python3 tools/check_picture.py build/card.bin build/card.sym
 
 A frame shows six of the twelve column arrays, as six strips of eight
 pixels, and the next frame shows the other six. So two frames in a row
@@ -11,7 +11,14 @@ the pixel is lit in the frame that shows its strip if the cell is alive,
 and never lit in the other frame. Gopher2600 has to recognise the
 cartridge as M-Network (E7) for anything to appear.
 
-Saves build/scenes/card-even-x4.png, card-odd-x4.png and card-both-x4.png.
+The test card also shows the cursor, still, on a dead cell. It must be
+one pixel on both of that cell's lines, in both frames.
+
+Then the same two frames with the left difficulty switch at A: the walls
+must be a box round the grid, and nothing else may change.
+
+Saves build/scenes/card-even-x4.png, card-odd-x4.png, card-both-x4.png
+and card-walls-x4.png.
 """
 import os
 import sys
@@ -39,7 +46,7 @@ def say(label, ok, detail=""):
 
 print(f"check_picture: {sys.argv[1]}")
 run = Run(open(rom_path, "rb").read(), sym)
-lines = [run.frame() for _ in range(10)]
+lines = [run.frame() for _ in range(60)]        # the card takes a few frames to load
 say("the headless console runs it: every frame 262 lines", set(lines) == {262}, f"{sorted(set(lines))}")
 say("and the test card is in the 1K of RAM as drawn", mt.unpack(run.m.e7ram) == mt.CARD,
     f"{len(mt.unpack(run.m.e7ram))} cells, want {len(mt.CARD)}")
@@ -47,10 +54,10 @@ say("with no read of a write port and no stray write", not run.m.bad_reads and n
     f"{run.m.bad_reads[:2]} {run.m.bad_writes[:2]}")
 
 
-def shot(frame_no):
+def shot(frame_no, before=()):
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "shot.png")
-        top, bottom, total, _ = render(rom_path, [f"BREAK FR {frame_no}", "RUN"], path)
+        top, bottom, total, _ = render(rom_path, list(before) + [f"BREAK FR {frame_no}", "RUN"], path)
         return unscale(path, top, bottom), total
 
 
@@ -69,22 +76,53 @@ if not lit_rows:
 y0 = lit_rows[0]
 # which frame shows the even strips? row 0 is full, so look at x = X0
 even, odd = (pa, pb) if pa[X0, y0] != bg else (pb, pa)
+cell_colour = even[X0, y0]
+cur_r, cur_c = mt.CARD_CURSOR
+cursor = {(X0 + cur_c, y0 + 2 * cur_r), (X0 + cur_c, y0 + 2 * cur_r + 1)}
 
 wrong = []
 for r in range(mt.ROWS):
     for line in (0, 1):
         y = y0 + 2 * r + line
         for c in range(mt.COLS):
+            if (r, c) == mt.CARD_CURSOR:
+                continue
             mine, other = (even, odd) if (c >> 3) % 2 == 0 else (odd, even)
             x = X0 + c
             want = (r, c) in mt.CARD
-            if (mine[x, y] != bg) != want or other[x, y] != bg:
+            if (mine[x, y] == cell_colour) != want or other[x, y] != bg or mine[x, y] not in (bg, cell_colour):
                 wrong.append((r, line, c, mine[x, y] != bg, other[x, y] != bg))
-say(f"all {mt.ROWS * mt.COLS} cells: lit on both lines in their own frame, dark in the other",
+say(f"all {mt.ROWS * mt.COLS - 1} cells but the cursor's: lit on both lines in their own frame, dark in the other",
     not wrong, f"{len(wrong)} wrong, first (row, line, column, own, other): {wrong[:6]}")
-stray = [(x, y) for y in range(a.size[1]) for x in range(160)
-         if (pa[x, y] != bg or pb[x, y] != bg) and not (X0 <= x < X0 + 96 and y0 <= y < y0 + 160)]
+ball = {pa[x, y] for (x, y) in cursor} | {pb[x, y] for (x, y) in cursor}
+say(f"the cursor is one pixel on both lines of row {cur_r}, column {cur_c}, in both frames, in a colour of its own",
+    len(ball) == 1 and not ball & {bg, cell_colour}, f"colours there: {sorted(ball)}")
+
+
+def strays(p, q, allowed):
+    return [(x, y) for y in range(a.size[1]) for x in range(160)
+            if (p[x, y] != bg or q[x, y] != bg) and (x, y) not in allowed
+            and not (X0 <= x < X0 + 96 and y0 <= y < y0 + 160)]
+
+
+stray = strays(pa, pb, set())
 say("nothing is drawn outside the grid", not stray, f"{len(stray)} pixels, first {stray[:4]}")
+
+# the walls: the left difficulty switch at A
+wa, _ = shot(70, ["PANEL SET P0PRO"])
+wb, _ = shot(71, ["PANEL SET P0PRO"])
+ImageChops.lighter(wa, wb).resize((640, wa.size[1] * 4), Image.NEAREST).save("build/scenes/card-walls-x4.png")
+qa, qb = wa.load(), wb.load()
+box = {(x, y) for y in range(y0 - 1, y0 + 161) for x in list(range(X0 - 4, X0)) + list(range(X0 + 96, X0 + 100))}
+box |= {(x, y) for y in (y0 - 1, y0 + 160) for x in range(X0 - 4, X0 + 100)}
+wall = {qa[x, y] for (x, y) in box} | {qb[x, y] for (x, y) in box}
+say("with walls: a box round the grid, four pixels thick at the sides and a line above and below, "
+    "touching it, in the cursor's colour", wall == ball, f"colours there: {sorted(wall)}")
+stray = strays(qa, qb, box)
+say("with walls: nothing else is drawn outside the grid", not stray, f"{len(stray)} pixels, first {stray[:4]}")
+inside = [(x, y) for y in range(y0, y0 + 160) for x in range(X0, X0 + 96)
+          if qa[x, y] != pa[x, y] or qb[x, y] != pb[x, y]]
+say("with walls: the grid is drawn as before", not inside, f"{len(inside)} pixels, first {inside[:4]}")
 
 print(f"check_picture: {'all pass' if not fails else str(fails) + ' FAILED'}")
 sys.exit(1 if fails else 0)

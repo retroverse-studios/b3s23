@@ -16,13 +16,17 @@ Gate 4  frame      every frame: VSYNC for 3 lines, VBLANK off and on again on
                    the rules file's VBLANK_OFF and VBLANK_ON (40 and 232 if it
                    does not say), 262 lines from VSYNC to VSYNC. Over
                    the scripted walk and over --seeds runs of --frames frames
-                   of random input.
+                   of random input. A ROM with more than one kind of frame
+                   gives VBLANK_LINES, a list of (off, on) pairs, and every
+                   frame must be one of them.
 Gate 5  cycles     every TIA write inside a kernel lands inside its window,
                    and no frame's logic is still running when its timer
                    expires.
 
 The rules file (a game's tools/timing.py) gives KERNELS, STACK_RESERVED,
-WALK and optionally check_walk(run, say).
+WALK and optionally check_walk(run, say). A kernel is (first label, last
+label, windows), with a fourth item, a bank, if it only counts while that
+bank is mapped.
 
 Exit status 0 when every gate passes.
 """
@@ -111,11 +115,13 @@ class Watch:
         self.m = machine                # with a banked ROM, kernels are in one bank
         self.bank = bank
         self.ranges = []
-        for name, (first, last, table) in kernels.items():
+        for name, entry in kernels.items():
+            first, last, table = entry[:3]
+            only = entry[3] if len(entry) > 3 else None     # a kernel may name its own bank
             win = {}
             for reg, spans in table.items():
                 win[TIA_REG[reg]] = spans
-            self.ranges.append((sym[first], sym[last], name, win))
+            self.ranges.append((sym[first], sym[last], name, win, only))
         self.violations = []        # (kernel, reg, landing, pc, frame)
         self.counted = 0
         self.frame = 0
@@ -123,8 +129,8 @@ class Watch:
     def __call__(self, line, landing, reg, value, pc):
         if self.m is not None and self.bank is not None and self.m.bank != self.bank:
             return                      # None: the kernels are in ROM that is always mapped
-        for lo, hi, name, win in self.ranges:
-            if lo <= pc < hi:
+        for lo, hi, name, win, only in self.ranges:
+            if lo <= pc < hi and (only is None or self.m is None or self.m.bank == only):
                 self.counted += 1
                 spans = win.get(reg)
                 if spans is None or not any(a <= landing <= b for a, b in spans):
@@ -133,8 +139,9 @@ class Watch:
                 return
 
 
-def check_frames(m, first, last, vb_off_line=VBLANK_OFF, vb_on_line=VBLANK_ON):
-    """Frame shape for frames between VSYNC index first and last."""
+def check_frames(m, first, last, shapes=((VBLANK_OFF, VBLANK_ON),)):
+    """Frame shape for frames between VSYNC index first and last. `shapes`
+    is the (VBLANK off line, VBLANK on line) pairs a frame may have."""
     bad = []
     v = m.vsync_lines
     for i in range(first, last):
@@ -144,8 +151,8 @@ def check_frames(m, first, last, vb_off_line=VBLANK_OFF, vb_on_line=VBLANK_ON):
         vb_off = [x - start for x in m.vblank_off_lines if start <= x < v[i + 1]]
         vb_on = [x - start for x in m.vblank_on_lines if start <= x < v[i + 1]]
         late = [c for ln, c in m.vsync_cycles if start <= ln < v[i + 1] and c > VSYNC_BY]
-        if (length != FRAME_LINES or offs != [VSYNC_LINES] or vb_off != [vb_off_line]
-                or vb_on != [vb_on_line] or late):
+        shape = (vb_off[0], vb_on[0]) if len(vb_off) == 1 and len(vb_on) == 1 else None
+        if length != FRAME_LINES or offs != [VSYNC_LINES] or shape not in shapes or late:
             bad.append((i, length, offs, vb_off, vb_on + [f"VSYNC at cycle {c}" for c in late]))
     return bad
 
@@ -180,7 +187,7 @@ def random_inputs(seed, n):
 
 
 def session(rom, sym, kernels, script, ram_fill=None, seed=None, record=False, limit=None,
-            vb=(VBLANK_OFF, VBLANK_ON), kernel_bank=0):
+            vb=((VBLANK_OFF, VBLANK_ON),), kernel_bank=0):
     """Play `script`. -> dict of what the gates need."""
     run = Run(rom, sym, ram_fill=ram_fill, seed=seed)
     watch = Watch(sym, kernels, run.m, kernel_bank)
@@ -205,7 +212,7 @@ def session(rom, sym, kernels, script, ram_fill=None, seed=None, record=False, l
     m = run.m
     return {
         "stop": None, "frames": n,
-        "bad_frames": check_frames(m, first, len(m.vsync_lines) - 1, *vb),
+        "bad_frames": check_frames(m, first, len(m.vsync_lines) - 1, vb),
         "bad_writes": m.bad_writes[:10], "bad_reads": m.bad_reads[:10],
         "sp_low": m.sp_low, "overruns": m.timer_overruns[:10],
         "headroom": min((h for _, h in m.timer_headroom), default=None),
@@ -234,7 +241,10 @@ def _seed_job(args):
 
 
 def vblank_lines(rules):
-    return getattr(rules, "VBLANK_OFF", VBLANK_OFF), getattr(rules, "VBLANK_ON", VBLANK_ON)
+    """The frame shapes the rules file allows: (off, on) pairs."""
+    if hasattr(rules, "VBLANK_LINES"):
+        return tuple(tuple(p) for p in rules.VBLANK_LINES)
+    return ((getattr(rules, "VBLANK_OFF", VBLANK_OFF), getattr(rules, "VBLANK_ON", VBLANK_ON)),)
 
 
 def running_gates(rom, sym, rules, rules_path, rep, frames, seeds):
@@ -286,7 +296,8 @@ def running_gates(rom, sym, rules, rules_path, rep, frames, seeds):
                f"{0xFF - low} bytes used)", low >= sp_floor)
 
     bad = [(r.get("seed", "walk"), b) for r in allres for b in r["bad_frames"]]
-    rep.say(4, f"all {nframes:,} frames are 262 lines: VSYNC 3 from early in line 0, VBLANK off at {vb[0]}, on at {vb[1]} "
+    lines = " or ".join(f"off at {a}, on at {b}" for a, b in vb)
+    rep.say(4, f"all {nframes:,} frames are 262 lines: VSYNC 3 from early in line 0, VBLANK {lines} "
                f"(the walk, {nwalk} frames, and {len(results) - len(stops)} seeds of {frames:,})",
             not bad, "; ".join(f"seed {s} frame {b[0]}: {b[1]} lines, VSYNC off {b[2]}, "
                                f"VBLANK off {b[3]} on {b[4]}" for s, b in bad[:3]))

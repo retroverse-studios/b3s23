@@ -19,6 +19,9 @@ The last column matters. Most forum pages could not be opened, so the claim was 
 | The zip holds the same files as the loose copies | `cmp` on each file, done before the folder was rearranged |
 | The picture of display modes | `docs/reference/engine-spike/draw_modes.py` |
 | Video Life: a 2,048-byte ROM, a grid of 96 by 80 in 960 bytes of cartridge RAM, two scanlines a cell, alternate columns on alternate frames | `docs/reference/video-life/measure_video_life.py`, run on a copy of the ROM that Michael downloaded from Atari Mania on 2026-11-28. The ROM is not in the repository |
+| Cartridge 4: its speeds, how much of a frame the engine gets, that its patterns behave as named, how long the move between its two programs takes, and every check in its `SPEC.md` | `games/04-b3s23-hires/tools/check_life.py`, `check_fast.py`, `check_duel.py`, the three picture checks and `timing.py`, run by `make` and `make pictures` there |
+| The browser player runs the ROM: the title, the 96 by 80 game, and its Walls and Black and white boxes the right way round | `shared/tools/check_page.py`, in headless Chrome, 2026-11-29. It needs Chrome and is not part of `make` |
+| Cartridge 3: its speed and every check in its `SPEC.md` | `games/03-b3s23-sc/tools/`, run by `make` and `make pictures` there |
 | Video Life's power-on sweep, and that it draws and changes a pattern when left alone | Runs on the same copy with scripts that were not kept. Not reproducible from the repository |
 
 ## 2. Read from the 2013 source
@@ -111,6 +114,15 @@ The 2013 program is not in this repository. These were read from Michael's copy,
 | No game titled Second Generation was found | One web search, 2026-11-28 | Extract |
 | No game titled Petri was found | One web search, 2026-11-28, shared with other names | Extract |
 
+### Emulators for the browser
+
+| Claim | Source | How read |
+|---|---|---|
+| Stellerator is part of 6502.ts, by Christian Speckner and contributors, under the MIT licence. Its release 1.1.2 has a file made for embedding. Its keys: arrows or W A S D and Space or V for the left joystick, I J K L and B for the right, Shift+Space for SELECT, Shift+Enter for RESET, Enter for full screen, P for pause | `https://github.com/6502ts/6502.ts`: its README, its release 1.1.2 and `src/web/stella/driver/KeyboardIO.ts` | Read through GitHub's API, 2026-11-29 |
+| Its M-Network cartridge does not store a write to the last byte of a RAM page. This ROM never writes there except to clear it at power-on | `src/machine/stella/cartridge/CartridgeE7.ts` in the same repository | Read through GitHub's API, 2026-11-29 |
+| Javatari is under the AGPL, lists E7 among its formats, and in its release 5.0 never switches the 1K of RAM out again once it is switched in | `https://github.com/ppeccin/javatari.js`: its README and `release/stable/5.0/embedded/javatari.js` | Read through GitHub's API, 2026-11-29. The black screen was seen in headless Chrome with this ROM, while the 4K and Superchip ROMs ran in the same set-up. That test is not in the repository |
+| Stella's Evolution licenses its code under MIT and its written content under CC BY-NC-SA 4.0 | Michael's own repository, `LICENSE` and `LICENSE-DOCS` | Read from his copy, 2026-11-29 |
+
 ## 4. Michael's other projects
 
 | Claim | Source |
@@ -145,3 +157,9 @@ Nothing in this list has a source yet. Each needs one before it is repeated in p
 - "Soup" as Life hobbyists' term for a random starting field.
 - The 2600 being a second-generation console.
 - Still Life as a 2005 adventure game, and Glider as a 1988 Macintosh game.
+- Stella's usual keys, as the manual gives them: Y, G, H, J and F for the right joystick, F1 and F2 for SELECT and RESET, F3 and F4 for the TV type, F5 to F8 for the difficulty switches.
+- That a Harmony cartridge runs the E7 format.
+- The M-Network (E7) cartridge's memory map and hotspots, as `games/04-b3s23-hires/SPEC.md` gives them. `shared/tools/vcs.py` is built from the same memory, so it does not confirm them. Gopher2600 runs the ROM as intended, which is one outside check.
+- What Stella and Gopher2600 look for in a ROM to call it E7, and that Stella takes a 16K ROM for a Superchip one if each 4K of it starts with the same 128 bytes twice. Gopher2600 recognises the ROM. Stella has not been tried.
+- The patterns' names and shapes in cartridges 3 and 4, and the numbers quoted for them: the gun's period of 30, the acorn's 633 cells at generation 5,206, the R-pentomino's 116 at 1,103, diehard's end at 130, the row of 39 that grows without end. `games/04-b3s23-hires/tools/check_life.py` confirms each number by running the pattern, but not that these are the names others use.
+- Writing a flag into a TIA register with `php`, the stack pointer parked on it. An old trick, used in many 2600 games. No source found for who used it first.

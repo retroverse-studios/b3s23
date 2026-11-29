@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B3/S23: Conway's Game of Life for the Atari 2600</title>
+<meta name="description" content="Conway's Game of Life on a real Atari 2600: 7,680 cells, a two-player duel, and no processor in the cartridge. Play it in the browser, download the ROM, read the source.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2308080e'/%3E%3Crect x='13' y='4' width='7' height='7' fill='%238ad88a'/%3E%3Crect x='21' y='12' width='7' height='7' fill='%238ad88a'/%3E%3Crect x='5' y='20' width='7' height='7' fill='%238ad88a'/%3E%3Crect x='13' y='20' width='7' height='7' fill='%238ad88a'/%3E%3Crect x='21' y='20' width='7' height='7' fill='%238ad88a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08080e; --panel:#0e0e18; --line:#22223a;
+  --cell:#8ad88a; --gold:#f0a030; --red:#e0503c; --blue:#5878e0;
+  --body:#c9c9d9; --dim:#8a8aa8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--body);font-family:'VT323',monospace;font-size:1.35rem;line-height:1.45}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+.container{max-width:1080px;margin:0 auto;padding:0 1.25rem}
+a{color:var(--gold);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:inherit;color:var(--cell)}
+
+.nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(8,8,14,.93);z-index:10}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;padding:.7rem 1.25rem;flex-wrap:wrap;gap:.4rem}
+.wordmark{font-family:'Press Start 2P',monospace;font-size:.8rem;color:var(--gold)}
+.nav-links a{margin-left:1.3rem;color:var(--body)}
+.nav-links a:hover{color:var(--gold)}
+
+.hero{padding:3.2rem 0 2.4rem}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:2.5rem;align-items:center}
+.eyebrow{color:var(--dim);letter-spacing:.18em;text-transform:uppercase;font-size:1.05rem}
+h1{font-family:'Press Start 2P',monospace;font-size:2.6rem;line-height:1.4;margin:.8rem 0;color:var(--gold);
+   text-shadow:0 0 18px rgba(240,160,48,.35)}
+.tagline{font-family:'Press Start 2P',monospace;color:var(--cell);font-size:.72rem;line-height:1.9;margin:0 0 1rem;letter-spacing:.04em}
+.sub{font-size:1.4rem;max-width:33rem}
+.cta-row{display:flex;flex-wrap:wrap;gap:.9rem;margin:1.6rem 0 .8rem}
+.btn{display:inline-block;padding:.65rem 1.15rem;border:2px solid var(--gold);color:var(--gold);
+     font-family:'VT323',monospace;font-size:1.25rem;letter-spacing:.03em}
+.btn:hover{background:var(--gold);color:#140a00;text-decoration:none;box-shadow:0 0 18px rgba(240,160,48,.45)}
+.btn-ghost{border-color:var(--line);color:var(--body)}
+.btn-ghost:hover{background:var(--panel);color:var(--gold);border-color:var(--gold);box-shadow:none}
+.facts{color:var(--dim);font-size:1.1rem}
+.facts span{margin-right:1.2rem;white-space:nowrap}
+.shot{display:block;width:100%;height:auto;image-rendering:pixelated;border:10px solid #1a1a26;border-radius:14px;
+      box-shadow:0 12px 30px rgba(0,0,0,.7)}
+.caption{text-align:center;color:var(--dim);font-size:1.05rem;margin-top:.6rem}
+
+h2{font-family:'Press Start 2P',monospace;color:var(--gold);font-size:1rem;margin:0 0 1.4rem;line-height:1.6}
+section{padding:2.8rem 0;border-top:1px solid var(--line)}
+section p{max-width:46rem}
+section p + p{margin-top:.8rem}
+
+.player{width:100%;height:min(82vh,780px);border:1px solid var(--line);background:#000;display:block}
+.player-note{color:var(--dim);font-size:1.15rem;margin-top:.7rem}
+
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.1rem}
+.game{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--cell);padding:0 0 1.1rem;display:flex;flex-direction:column}
+.game.duel{border-image:linear-gradient(90deg,var(--red) 50%,var(--blue) 50%) 1;border-top-width:4px}
+.game.setting{border-top-color:var(--gold)}
+.game img{display:block;width:100%;height:auto;image-rendering:pixelated;border-bottom:1px solid var(--line)}
+.game .num{font-family:'Press Start 2P',monospace;font-size:.65rem;color:var(--dim);margin:1rem 1.2rem 0}
+.game h3{font-family:'Press Start 2P',monospace;font-size:.8rem;line-height:1.5;margin:.5rem 1.2rem .3rem;color:var(--body)}
+.game p{font-size:1.2rem;margin:0 1.2rem}
+
+.rule{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.1rem;margin-top:1.3rem}
+.rule div{background:var(--panel);border:1px solid var(--line);padding:1.1rem 1.2rem}
+.rule b{font-family:'Press Start 2P',monospace;font-size:1.1rem;color:var(--cell);display:block;margin-bottom:.6rem;font-weight:normal}
+
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.1rem}
+.feat .f{background:var(--panel);border:1px solid var(--line);padding:1rem 1.1rem}
+.feat .f b{display:block;color:var(--body);font-size:1.3rem;margin-bottom:.25rem;font-weight:normal}
+.feat .f span{color:var(--dim);font-size:1.15rem}
+
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.1rem}
+.dl a{display:block;background:var(--panel);border:1px solid var(--line);padding:1rem 1.1rem;color:var(--body)}
+.dl a:hover{border-color:var(--gold);text-decoration:none}
+.dl a b{display:block;color:var(--gold);font-size:1.35rem;font-weight:normal;margin-bottom:.2rem}
+.dl a span{color:var(--dim);font-size:1.1rem}
+
+.footer{border-top:1px solid var(--line);padding:1.6rem 0 2.4rem;color:var(--dim);font-size:1.1rem}
+.footer a{color:var(--dim);text-decoration:underline}
+.footer p{margin:.3rem 0}
+
+@media (max-width:820px){
+  .hero-grid{grid-template-columns:1fr}
+  .hero-shot{order:-1}
+  h1{font-size:1.9rem}
+  .nav-links a{margin-left:.9rem}
+}
+</style>
+</head>
+<body id="top">
+
+<nav class="nav">
+  <div class="container nav-inner">
+    <a class="wordmark" href="#top">B3/S23</a>
+    <div class="nav-links">
+      <a href="#play">Play</a>
+      <a href="#games">The games</a>
+      <a href="#name">The name</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/retroverse-studios/b3s23">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container hero-grid">
+    <div>
+      <p class="eyebrow">Conway's Game of Life for the Atari&reg; 2600</p>
+      <h1>B3/S23</h1>
+      <p class="tagline">BORN ON 3.<br>SURVIVES ON 2 OR 3.</p>
+      <p class="sub">
+        Life on a console from 1977: a fine grid of 7,680 cells, a fast grid of big ones,
+        and a duel for two players. The cartridge has no processor of its own.
+        The console does all of it.
+      </p>
+      <div class="cta-row">
+        <a class="btn" href="#play">&#9654; Play in the browser</a>
+        <a class="btn btn-ghost" href="downloads/b3s23-v1.0-rc1.bin" download>&#9660; Download the ROM</a>
+      </div>
+      <p class="facts">
+        <span>Release candidate 1</span>
+        <span>16K cartridge, 2K of RAM</span>
+        <span>NTSC</span>
+        <span>1 or 2 players</span>
+      </p>
+    </div>
+    <div class="hero-shot">
+      <img class="shot" src="docs/img/title.png" width="640" height="428" alt="The title screen: B3/S23 drawn in cells, with a menu of 96X80, 40X38, DUEL and a setting under it">
+      <p class="caption">The title. Left alone, the name comes alive.</p>
+    </div>
+  </div>
+</header>
+
+<section id="play">
+  <div class="container">
+    <h2>PLAY IT HERE</h2>
+    <iframe class="player" src="play/" title="B3/S23 in an Atari 2600 emulator" allow="fullscreen; gamepad"></iframe>
+    <p class="player-note">
+      Press POWER ON, then use the arrow keys and Space. Push down to choose a game and Space to start it.
+      The emulator is <a href="https://github.com/6502ts/6502.ts">Stellerator</a>, by Christian Speckner.
+      The <a href="https://github.com/retroverse-studios/b3s23/blob/main/games/04-b3s23-hires/MANUAL.md">manual</a> has every control.
+    </p>
+  </div>
+</section>
+
+<section id="games">
+  <div class="container">
+    <h2>WHAT IS ON THE CARTRIDGE</h2>
+    <div class="games">
+      <div class="game">
+        <img src="docs/img/hires-gun.png" width="640" height="428" alt="A glider gun on the 96 by 80 grid, with its name and the generation count above">
+        <p class="num">LIFE</p>
+        <h3>96X80</h3>
+        <p>7,680 cells, each a single pixel. Nine patterns to start from, or draw your own with a one-pixel cursor. It flickers, as the first Life cartridge did in 1981.</p>
+      </div>
+      <div class="game">
+        <img src="docs/img/fast-gun.png" width="640" height="428" alt="A glider gun on the 40 by 38 grid of big cells">
+        <p class="num">LIFE</p>
+        <h3>40X38</h3>
+        <p>1,520 big cells across the whole screen. No flicker, and six generations a second whatever is on the grid.</p>
+      </div>
+      <div class="game duel">
+        <img src="docs/img/duel.png" width="640" height="428" alt="Red and blue cells, drawn as stripes, fighting over a board">
+        <p class="num">TWO PLAYERS</p>
+        <h3>DUEL</h3>
+        <p>Red v Blue. Both colours live by the same rule, and a newborn cell takes the colour of most of its parents. Place ten cells each, drop more as it runs, and count up at the end.</p>
+      </div>
+      <div class="game setting">
+        <p class="num">ON THE MENU</p>
+        <h3>G 500</h3>
+        <p>A setting for how many generations a game runs: no limit, 100, 200, 500 or 1,000. Life pauses there. A duel ends there.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="name">
+  <div class="container">
+    <h2>WHY IT IS CALLED B3/S23</h2>
+    <p>It is the whole rule of the game, written the way the people who study it write it. Every cell has eight neighbours. Count the live ones.</p>
+    <div class="rule">
+      <div><b>B3</b>A dead cell is born if exactly 3 of its neighbours are alive.</div>
+      <div><b>S23</b>A live cell survives if 2 or 3 of its neighbours are alive.</div>
+      <div><b>ELSE</b>Every other cell is dead in the next generation.</div>
+    </div>
+    <p style="margin-top:1.3rem">John Conway devised it in 1970. From those two lines come shapes that sit still, shapes that blink, shapes that walk, and a gun that fires walkers for ever. Change either number and you get a different world, and nearly all of them are duller.</p>
+  </div>
+</section>
+
+<section id="how">
+  <div class="container">
+    <h2>HOW IT FITS</h2>
+    <div class="feat">
+      <div class="f"><b>No processor in the cartridge</b><span>16K of program and 2K of memory, in a cartridge format sold in 1983. The console's own 6507 works out every generation.</span></div>
+      <div class="f"><b>Half a picture a frame</b><span>The 96 by 80 grid is drawn six strips at a time, and the other six in the next frame. Every cell is lit thirty times a second.</span></div>
+      <div class="f"><b>Checked against a reference</b><span>Some 2,900 generations across the three games are compared, cell by cell, with the same rule worked out in Python.</span></div>
+      <div class="f"><b>Every frame counted</b><span>Over 100,000 frames of random play, all exactly 262 lines, with every write to the screen inside its window.</span></div>
+    </div>
+    <p style="margin-top:1.3rem">The scripts that measured those are in the repository beside the numbers. So are the plain 4K cartridges this one grew from, and a history of Life on the 2600 since 1981.</p>
+  </div>
+</section>
+
+<section id="download">
+  <div class="container">
+    <h2>DOWNLOAD</h2>
+    <div class="dl">
+      <a href="downloads/b3s23-v1.0-rc1.bin" download><b>&#9660; B3/S23, release candidate 1</b><span>The ROM, 16K. For Stella, or a Harmony cartridge in a real console. Cartridge type E7.</span></a>
+      <a href="https://github.com/retroverse-studios/b3s23/blob/main/games/04-b3s23-hires/MANUAL.md"><b>The manual</b><span>Every control, every pattern, the rules of the duel, and keys for Stella and the browser.</span></a>
+      <a href="https://github.com/retroverse-studios/b3s23/archive/refs/heads/main.zip"><b>&#9660; The source</b><span>6507 assembly, the tools that check it, and the documents. MIT licence.</span></a>
+      <a href="downloads/b3s23-4k-v1.0-rc1.bin" download><b>&#9660; The plain 4K version</b><span>Where it started: Life on 32 by 18 cells in 4,096 bytes, with no extra memory at all.</span></a>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <p>A <a href="https://retroverse.studio">Retroverse Studios</a> project by Michael Borck. The code, the tools that check it and the documents were written with generative AI under his direction.</p>
+    <p>Source code and ROMs: MIT licence. Manual, documents and this page: CC BY-NC-SA 4.0. The emulator is Stellerator, from 6502.ts, under its own MIT licence.</p>
+    <p>The Game of Life is John Conway's, from 1970. The duel's rule is Don Woods's Immigration, from 1971. <a href="https://github.com/retroverse-studios/b3s23/blob/main/docs/history.md">The full history and credits.</a></p>
+    <p>Atari is a trademark of its owner, which has no connection with this project.</p>
+  </div>
+</footer>
+
+</body>
+</html>

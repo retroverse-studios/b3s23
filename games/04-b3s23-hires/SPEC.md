@@ -1,32 +1,111 @@
-# B3/S23, cartridge 4: high resolution
+# B3/S23, cartridge 4: the one binary
 
-Life on 96 by 80 cells, 7,680 of them. A 16K M-Network cartridge (E7) with 2K of RAM and no processor of its own. NTSC. Documented opcodes only.
+Life on the Atari 2600, on a 16K M-Network cartridge (E7) with 2K of RAM and no processor of its own. NTSC. Documented opcodes only.
 
-This is the cartridge the one binary will be built in. Decision 26 in `docs/decisions.md` has the order.
+This is the cartridge everything is being gathered in. Decision 26 in `docs/decisions.md` has the order.
 
-**Status, 2026-11-28:** the display and the engine. It starts on the Gosper glider gun and runs. There are no controls, no title and no sound yet. Every check below passes. Nobody has run it in Stella or on a console.
+**Status, 2026-11-29:** a title with a menu worked by the joystick, Life on 96 by 80 cells, Life on 40 by 38, and Red v Blue for two players. Every check below passes. The four-player game is still to come.
 
-## 1. What it shows
+The folder and the ROM are still called `hires`, from when this was only the 96 by 80 game.
 
-A grid 96 pixels wide in the middle of the screen, each cell one pixel wide and two scanlines tall, which is close to square on a television. The left difficulty switch chooses wrapping edges or walls.
+## 1. What the player sees
 
-Each frame draws half of the columns, in six strips of eight pixels with gaps between. The next frame draws the other half in the gaps. So every cell is lit every other frame, and the picture flickers at 30 Hz. CommaVid's Video Life drew the same grid the same way in 1981.
+### The title
 
-## 2. Speed
+The logo, B3/S23, drawn in live cells, changing hue as it waits. Under it is the menu, a line for each game: 96X80 and 40X38, which are Life for one player named by its grid, and DUEL, which is Red v Blue. The last line is a setting: the number of generations a game runs. The chosen line is brighter and has an arrow.
 
-It depends on how much is alive, because the engine skips rows with nothing in them or beside them.
+| Control | What it does |
+|---|---|
+| Joystick up and down | Move the choice. It goes round at both ends. One push is one line |
+| SELECT | The same as down |
+| Fire or RESET | Start the chosen game. On the setting's line, the next value |
+| Joystick left and right | On the setting's line, the value before or the next |
+
+Left alone for about eight seconds, the menu goes and the logo comes alive where it is. It runs by the rule for 300 generations, then the title comes back. Any button or a push of the stick stops the show.
+
+**The setting** reads `G ---` for no limit, or `G 100`, `G 200`, `G 500` or `G1000`. It starts at no limit and is kept until the console is switched off.
+
+- In both Life games, the run pauses when the count reaches the number. RESET runs it on from there.
+- Red v Blue ends at the number. With no limit it runs its usual 240.
+- It does not change the title's own show.
+
+The four-player game will be one more line. The screen has room for five.
+
+### Life on 96 by 80
+
+7,680 cells. A status line, then the grid. The grid is 96 pixels wide in the middle of the screen. A cell is one pixel wide and two scanlines tall, which is close to square on a television.
+
+It starts on the Gosper glider gun, running.
+
+| Control | In edit mode | While running |
+|---|---|---|
+| Joystick | Move the cursor. Held, it repeats. It wraps at the edges | |
+| Fire | Flip the cell. Held while moving, it paints | Pause |
+| RESET | Run | Pause |
+| SELECT | The next pattern, paused. After the last, the title | The same |
+| Left difficulty | B: the grid wraps. A: walls, shown as a box round the grid | |
+| Right difficulty | B: RESET runs until paused. A: one generation | |
+| Colour / B&W | Green cells, or white | |
+
+A pause waits for the generation in hand to finish, which can take up to a second on a full grid.
+
+**The status line** shows the pattern's name on the left and the generation count on the right, up to 999,999.
+
+**The cursor** is one cell, in blue, and blinks. It shows only in edit mode.
+
+**The patterns**, in SELECT order: glider gun, acorn, R-pentomino, four spaceships, five oscillators, diehard, an infinite row, soup, blank. `tools/make_tables.py` draws them. The soup is a random field in the middle 64 by 40 cells, different each time. The infinite row is a line of 28 cells in 39 that grows for ever on an endless grid.
+
+**The sound** is a short note as each generation ends. Its pitch rises with the number of rows that had anything in or beside them.
+
+### Life on 40 by 38
+
+1,520 cells across the whole width of the screen, with no flicker. A cell is 4 pixels wide and 4 lines tall. The strip above shows the generation count.
+
+It starts on the acorn, paused. The controls are the 96 by 80 game's, with two differences: walls show as a line above and below the grid, because every pixel at the sides is a cell, and the cursor is a cell-sized block in red.
+
+**The patterns**, in SELECT order: acorn, R-pentomino, the glider gun, three spaceships, pulsar, pentadecathlon, diehard, soup, blank. Then the title. `tools/make_fast.py` draws them.
+
+**The sound** is a note as each generation ends, one of eight, chosen by the number of live cells.
+
+### Red v Blue
+
+DUEL on the menu. Two players, two joysticks, one board of 16 by 20. Each colour lives by Conway's rules, and a newborn cell takes the colour most of its three parents have. That rule is Immigration, a two-player Life from 1971.
+
+It is cartridge 2's game, moved in as it was. `games/02-red-v-blue/SPEC.md` has its rules in full. In short:
+
+- **Setting up.** Red's cursor stays in the left half and blue's in the right. Fire places a cell of your colour, or takes one back, up to 10 each. The strip shows red's count, then blue's.
+- **Running.** RESET starts. Each player has 3 drops: fire puts a cell under your cursor at the end of the generation, if the cell is empty. A player with cells earns another drop every 32 generations, up to 9. The bar under the counts is the time left.
+- **The end.** After 240 generations, or the number the menu's setting gives, the background turns the winner's colour, or grey for a draw. RESET starts a new game.
+- **SELECT is a step back.** From a game it stops for a new setup. With cells placed it clears the board. On an empty board it goes to the title.
+- **Left difficulty** at A gives walls, as in the other games.
+
+The rules and their numbers are still proposals. They need two players.
+
+## 2. Flicker
+
+This is the 96 by 80 game only. Each frame draws half of the columns, in six strips of eight pixels with gaps between. The next frame draws the other half in the gaps. So every cell is lit every other frame, and the picture flickers at 30 Hz. CommaVid's Video Life drew the same grid the same way in 1981.
+
+The status line is drawn the same way and flickers the same. The cursor and the walls do not.
+
+## 3. Speed
+
+On 96 by 80 it depends on how much is alive, because the engine skips rows with nothing in them or beside them.
 
 | Starting from | Generations a second |
 |---|---|
-| A glider | 10.3 |
-| An R-pentomino | 6.0 |
-| The glider gun | 4.9 |
-| A random field, 8% full | 1.5 |
-| A random field, half full | 1.2 |
+| A glider | 14.5 |
+| An R-pentomino | 6.4 |
+| The glider gun | 5.0 |
+| A random field, 8% full | 1.3 |
+| A random field, half full | 1.0 |
 
-Those are averages over the first 10 to 70 generations of each.
+Those are averages over the first 10 to 70 generations of each, from `tools/check_life.py`. The engine has about 5,000 cycles of each frame's 19,912. The rest draws the picture.
 
-## 3. The cartridge
+On 40 by 38 it is 6.2 generations a second whatever is alive, from `tools/check_fast.py`. A generation is 39 units of work, the longest 1,326 cycles, and takes 9.7 frames.
+
+Red v Blue runs at 5.5 generations a second, from `tools/check_duel.py`. A generation is 22 units, the longest 1,593 cycles, and a game of 240 generations lasts about 44 seconds.
+
+## 4. The cartridge
 
 | Address | What |
 |---|---|
@@ -34,13 +113,97 @@ Those are averages over the first 10 to 70 generations of each.
 | `$F800-$F9FF` | One of four 256-byte pages of RAM: written at `$F800`, read at `$F900` |
 | `$FA00-$FFFF` | The last 1.5K of the ROM, always there |
 
-The grid is in the 1K block. While that block is mapped, the only ROM in reach is the last 1.5K, so the kernel and the engine live there. 137 bytes of it are free, and the picture loader in it can move out when a title needs the room.
+Three programs share the cartridge. Each has its own frame, kernel and engine.
+
+| Slice | What | Free |
+|---|---|---|
+| 0 | 96 by 80: the frame, the controls, the status line and its kernel, the sound | 826 bytes |
+| 1 | 96 by 80: the pattern loader, the patterns and their names, 256 bytes of noise for the soup | 779 bytes |
+| 2 | The title and 40 by 38: the frame, the kernels, the controls, the strip | 94 bytes |
+| 3 | 40 by 38: the engine and its two tables of 256 | 256 bytes |
+| 4 | 40 by 38: the pattern loader and the patterns | 1,367 bytes |
+| 5 | Red v Blue: the frame, the kernel, the controls, its own copy of the strip | 800 bytes |
+| 6 | Red v Blue: the engine and a table of 256 | 256 bytes |
+| The last 1.5K | 96 by 80: the grid's kernel and the engine. For all three: reset, the move between programs, calls between slices | 138 bytes |
+
+**The 96 by 80 grid** is in the 1K block. While that block is mapped, the only ROM in reach is the last 1.5K. So that 1.5K holds everything that touches the grid: the grid's kernel, the engine, and three small routines that set a cell, copy 20 bytes into the grid, and return to a slice.
 
 The grid is twelve column arrays of 80 bytes, three to a page of 256, so an index of 0 to 79 never crosses a page and every read in the kernel takes the same time. Video Life laid its RAM out the same way.
 
-The engine's working space is in RAM page 0: three buffers of row sums, the row being summed, and the ghost row.
+RAM page 0 holds that engine's working space, the status line as twelve arrays of 5 bytes, and a 20-byte buffer. A pattern comes in over about ten frames. The loader is in a slice and cannot reach the grid, so it fills the buffer and asks the fixed ROM to copy it in, 20 bytes at a time, and then asks for each cell to be set.
 
-## 4. The kernel
+**The 40 by 38 grid** is 190 bytes in RAM page 1, 5 a row in the order the playfield registers want, with a spare row after it for the engine. A page is always mapped, so none of that game's code needs the last 1.5K. Its three slices call each other through one routine there, `FarCall`.
+
+**Red v Blue's board** is 84 bytes in RAM page 2: a plane of 40 bytes for each colour, each with a spare row. In cartridge 2 it filled most of the console's own RAM. Its two slices call each other through `FarCall` too.
+
+The strip of six characters is needed in slice 2 and in slice 5, and a slice cannot reach another slice's code. So `tools/make_duel.py` writes slice 5 a copy of it from `shared/`, with a D in front of every name.
+
+RAM page 3 is unused.
+
+**Moving between the programs.** The console's 128 bytes of RAM are shared: each program lays its own variables over them. So a move clears that RAM and the TIA's registers, maps the other program's first slice and jumps to a fixed address at the end of it. That takes 2,271 cycles on the way to the 96 by 80 game and 1,598 on the way back. It is done at the start of overscan, with the old program's timer still running, and the new program begins by waiting for that timer. So no frame is cut short or stretched. A button still held from before the move is not taken as a new press. The new program is told which slice it came from, which is how the title puts its arrow back on the game just left. One byte is not cleared: the menu's setting, which all three programs read.
+
+## 5. The frames
+
+96 by 80:
+
+| Lines | What |
+|---|---|
+| 0 to 2 | VSYNC |
+| 3 to 47 | Picture off: the controls, then the engine |
+| 48 | Blank |
+| 49 to 58 | The status line: five rows of two lines |
+| 59 | The top wall |
+| 60 to 219 | The grid: eighty rows of two lines |
+| 220 | The bottom wall |
+| 221 to 261 | Picture off: the engine |
+
+40 by 38, and the logo alive:
+
+| Lines | What |
+|---|---|
+| 0 to 2 | VSYNC |
+| 3 to 51 | Picture off: the controls, then the engine |
+| 52 to 63 | The strip: a line to place it, a line to set it up, five rows of two lines |
+| 64 | Colours |
+| 65 | The top wall |
+| 66 to 217 | The grid: thirty-eight rows of four lines |
+| 218 | The bottom wall |
+| 219 to 261 | Picture off: the pattern loader, then the engine |
+
+Red v Blue:
+
+| Lines | What |
+|---|---|
+| 0 to 2 | VSYNC |
+| 3 to 51 | Picture off: both players, then the engine |
+| 52 to 63 | The strip |
+| 64 | Board set-up. The background changes here, after the strip |
+| 65 | The time bar |
+| 66 to 225 | The board: twenty rows of four line pairs |
+| 226 | The bottom wall, or nothing |
+| 227 to 261 | Picture off: the engine |
+
+The title:
+
+| Lines | What |
+|---|---|
+| 0 to 51 | As above |
+| 52 to 65 | Blank |
+| 66 to 141 | Rows 0 to 18 of the grid, where the logo is, on the lines the whole grid would put them |
+| 142 to 145 | Blank: the first menu line's characters are set up |
+| 146 to 157 | The menu's first line: a strip |
+| 158 to 160 | Blank: the next line's characters are set up |
+| 161 to 172 | The menu's second line |
+| 173 to 175 | Blank |
+| 176 to 187 | The menu's third line |
+| 188 to 190 | Blank |
+| 191 to 202 | The menu's fourth line |
+| 203 to 218 | Blank. One more menu line fits, with a line to spare |
+| 219 to 261 | As above |
+
+## 6. The kernels
+
+### 96 by 80
 
 Both sprites show three copies 32 pixels apart, player 1 sixteen pixels right of player 0. Each register is written three times a line, between its copies.
 
@@ -53,37 +216,98 @@ Both sprites show three copies 32 pixels apart, player 1 sixteen pixels right of
 | 4 | GRP0 | 50 | 53 |
 | 5 | GRP1 | 57 | 60 |
 
-On an odd frame both sprites sit 8 pixels further right.
+On an odd frame both sprites sit 8 pixels further right. One scanline with the picture off puts both in place.
 
-## 5. The engine
+The status line's kernel is in slice 0 and the grid's is in the fixed ROM. They are the same code reading different arrays.
 
-The method is cartridge 1's. What is different:
+**The cursor** is the ball. Through the grid the stack pointer sits on the ball's enable register, so one `php` a line writes "is this the cursor's row?" into it, and a `pla` puts the stack pointer back. That is 10 cycles a line.
+
+**The walls** are playfield, in front of the sprites. The side walls are one playfield pixel each side, 4 screen pixels wide, held through the grid. The top wall is the same register with more bits set, for one line. Turning the top wall into the side walls takes two writes that must land after the beam has passed the wall and before the next line starts: PF2 on cycle 61 and PF1 on cycle 71 or 72 of line 59.
+
+### 40 by 38
+
+`src/fastkernel.inc`. All 40 playfield pixels are cells, so every line writes PF0, PF1 and PF2 twice, in a reflected playfield, with the cursor between.
+
+| Write | Lands on cycle |
+|---|---|
+| PF0, left | 7 |
+| ENAM0, the cursor | 13 |
+| PF1, left | 24 |
+| PF2, left | 31 |
+| PF2, right | 48, exactly |
+| PF1, right | 51 |
+| PF0, right | 66 or 67 |
+
+There is no time left on a line for a row counter. So a row is four lines of code written out. The first three end in WSYNC. The fourth steps the row index down by 5 and takes exactly 76 cycles, so the next row starts on time without one.
+
+The loop ends when the index goes below zero, and an index above 127 counts as below zero from the start. So the grid is drawn by two loops, rows 0 to 24 and then rows 25 to 37, each with a base address that keeps its index under 128.
+
+The strip is `shared/text48.inc`: six characters from two sprites, three copies each.
+
+### Red v Blue
+
+`src/duelkernel.inc`. The board is the 16 middle playfield pixels. Each pair of lines shows red on the first line and blue on the second, with the playfield's colour changed at cycle 12 of each line, so a cell is four stripes of its colour. The cursors are the two missiles, both set by `php` with the stack pointer parked on a missile's enable register.
+
+### The title
+
+The grid's loop again, for 19 rows, with its own base address so that it stops after row 18. Then one strip for each line of the menu. The six characters of a line are set up in the three scanlines before it. That work is not counted to the cycle: it only has to end inside its third scanline, and `tools/check_fast.py` measures that it ends between cycles 17 and 25 whichever line is chosen.
+
+## 7. The engines
+
+Both use cartridge 1's method. Two bits a cell hold the cell plus its left and right neighbours. Three rows of those add up to each cell's nine-cell total. A cell lives next time if the total is 3, or 4 and it is alive now. The grid is updated in place.
+
+What is different on 96 by 80:
 
 - A row is twelve bytes from twelve arrays. The engine copies a row into one place to sum it.
 - The three buffers of sums are reached through pointers, and moving on a row turns the pointers round, so nothing is copied.
-- A row with nothing in it, above it or below it is not worked out. A buffer known to hold zeros is left alone.
-- A busy row takes three units of work, of at most 1,237 cycles. About four units fit in a frame.
+- A row with nothing in it, above it or below it is not worked out. Up to three such rows are passed over in one unit of work.
+- The work comes in units, each started only if the timer has room for it. Summing a row takes 68 cycles a byte and totalling it 171. Both are loops that can stop after any byte and go on in the next unit, so a unit does as many bytes as there is time for.
 
-## 6. Checks
+That last point matters. With units of a fixed size, about 1,200 cycles, up to that much was left idle before each wait for the timer.
 
-`make` runs these. All pass as of 2026-11-28.
+The 40 by 38 engine is cartridge 3's, with the whole grid in one block of RAM where that cartridge had two. A generation is 39 units: a start, then one a row. A unit starts only with 21 whole timer ticks left. The first byte of a row holds both ends of the row, so it has code of its own.
+
+Red v Blue's engine is cartridge 2's, unchanged but for where the board is. It works out which cells live as Life does, on both colours together, and then which of them are red: an empty cell with two or more red cells round it, or a cell that is red already. A generation is 22 units: one a row, then a count of each colour. The time bar has 15 steps in a game of any length: the engine adds 15 for every generation and steps the bar each time the sum passes the game's length.
+
+## 8. Checks
+
+`make` runs the first four. All pass as of 2026-11-29.
 
 | Check | Tool | What it proves |
 |---|---|---|
-| Gates 1 to 5 | `shared/tools/gates.py` with `tools/timing.py` | 16,384 bytes, documented opcodes, no read of a RAM write port, a cold boot with random RAM runs like a clean one, 101,200 frames all 262 lines, 113 million kernel writes inside their windows |
-| The engine | `tools/check_life.py` | 664 generations equal Python's, with both kinds of edge: the gun, an R-pentomino, gliders over every corner, cells along every edge, random fields |
-| The picture | `tools/check_picture.py` (`make pictures`) | A test card over two frames in Gopher2600: each of the 7,680 cells lit on both its lines in its own frame, dark in the other |
+| Gates 1 to 5 | `shared/tools/gates.py` with `tools/timing.py` | 16,384 bytes, documented opcodes, no read of a RAM write port, the stack within 12 bytes, a cold boot with random RAM runs like a clean one, 104,704 frames all 262 lines with the picture on and off on one of the three programs' lines, 120 million kernel writes inside their windows, no frame's work past its timer. The random runs wander through the title and all three games |
+| The title and 40 by 38 | `tools/check_fast.py` | Power-on. The menu: the stick, SELECT, fire and RESET, the setting and its five values, and where the work between its lines ends. Every pattern as drawn. 640 generations equal Python's, with both kinds of edge. The longest unit of work. The controls. The title's show and its return. The move to the 96 by 80 game and back: every frame whole, 2,271 cycles one way and 1,598 the other, a held button not taken as a press, both voices silenced. With the setting at 100, both Life games pause at generation 100, and the setting is still there afterwards |
+| Red v Blue | `tools/check_duel.py` | DUEL on the menu starts it. 1,600 generations from 16 random two-colour boards equal Immigration computed in Python, with both kinds of edge, and the counts on the strip match the board each time. The longest unit. Setup halves, the 10-cell limit, taking back, no placing on the other colour. Three drops, a drop landing at the end of its generation, a drop earned at 32. The end at 240 and the winner's colour. SELECT's three steps back, and the title's arrow on DUEL afterwards. With the setting at 100, the game ends at 100 and the bar runs its 16 positions |
+| 96 by 80 | `tools/check_life.py` | The patterns behave as named. The start from the title. 664 generations equal Python's, with both kinds of edge: the gun, an R-pentomino, gliders over every corner, cells along every edge, random fields. All units of work end with time on the timer. Pause, the cursor, flipping and painting, one generation at a time, every pattern as SELECT loads it, the status line's text, the sound |
+| The pictures | `tools/check_picture.py`, `check_fast_picture.py` and `check_duel_picture.py` (`make pictures`) | A test card for each game in Gopher2600. 96 by 80, over two frames: each cell lit on both its lines in its own frame, dark in the other, the cursor one pixel on its cell, and with walls a box round the grid and nothing else changed. 40 by 38: every cell on all four of its lines, and the cursor on its cell. Red v Blue: every cell red on the first line of each pair and blue on the second, the time bar, both cursors |
+| Scenes | `shared/tools/scenes.py` (`make pictures`) | Fourteen approved pictures of one frame each: the title with each line of its menu chosen, the logo alive, three of the 40 by 38 game, three of the 96 by 80 game, and three of Red v Blue |
+| The browser | `shared/tools/check_page.py`, run by hand | In headless Chrome, the player on the landing page runs this ROM: the title, then the 96 by 80 game, with its Walls and Black and white boxes working the right switches |
 
-The headless console in `shared/tools/vcs.py` learned the M-Network cartridge for this.
+`make look` lays two frames of the 96 by 80 game over each other, which is nearer to what the eye sees.
 
 Not checked yet:
 
-- Stella. The ROM carries the byte patterns Stella and Gopher2600 each look for, and text at its start so that Stella does not take it for a Superchip cartridge. Gopher2600 recognises it. Stella has not been tried.
-- A real console, and how the flicker looks on a real television.
+- Stella. The ROM carries the byte patterns Stella and Gopher2600 each look for. Gopher2600 recognises it. Michael reported on 2026-11-29 that Stella was working. Which ROMs he opened, and whether Stella chose E7 by itself, is not written down yet.
+- A real console, and how the flicker looks on a real television. Michael has a Harmony cartridge to try it with.
+- The sound, by ear.
+- Whether a one-pixel cursor is easy enough to see and to steer across 96 columns with a joystick.
+- Whether 96X80, 40X38 and DUEL are the right names for a menu, whether `G ---` reads as a number of generations, and whether the menu is easy to read.
+- Red v Blue, played by two people. Whether its rules make a good game.
 
-## 7. Still to build, in order
+## 9. Known limits
 
-1. Controls and a cursor, patterns, the generation count, sound.
-2. The title and the fast 40 by 38 game from cartridge 3, in this binary, with the grid in a RAM page.
-3. Red v Blue.
-4. Four players on paddles.
+- A full 96 by 80 grid runs at one generation a second. Both grids are updated in place, so the picture shows each generation arriving from the top.
+- On 96 by 80 the cursor moves 30 cells a second at most, so crossing the grid takes three seconds. Decision 24 has the paddle for that.
+- On 96 by 80 the status line touches the top wall, and the pitch of the note changes little on small patterns.
+- The 96 by 80 game always begins on the glider gun, running. The only way to that pattern is from the title.
+- After a move the new program shows what was last in its grid until its first pattern is in: two frames for the title, about ten for the 96 by 80 game.
+- The three games have different cursors, sounds and wall markings, because they were built as three cartridges.
+- Red v Blue's board is still 16 by 20, the size that fitted a plain 4K cartridge. This cartridge has the RAM for a much bigger one.
+- At the end of a game of Red v Blue, the right end of one line above the board turns the winner's colour a line early.
+
+## 10. Still to build, in order
+
+`MANUAL.md` beside this file is the player's guide. `make release` copies the built ROM to `downloads/` at the top of the repository.
+
+1. Four players on paddles.
+2. A bigger board for Red v Blue.

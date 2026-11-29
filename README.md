@@ -1,15 +1,35 @@
 # B3/S23
 
-Conway's Game of Life for the Atari 2600, on a plain 4K cartridge with no extra chip.
+Conway's Game of Life for the Atari 2600, with no processor in the cartridge.
 
 The name is the rule: a cell is born on 3 neighbours and survives on 2 or 3.
 
-**Status, 2026-11-28:** four cartridges, each a step toward one. The newest runs Life at 96 by 80 on a 16K cartridge with 2K of RAM, and is where everything else will be gathered. It has no controls yet. Before it came the Superchip edition, with a title and Life on 40 by 38. Of the two plain 4K ones: The first plays, in Stella and in the test tools. The second, Red v Blue, passes every check but nobody has played it yet. Neither has run on a real console.
+**Status, 2026-11-29:** four cartridges, each a step toward one. The newest is where everything is being gathered: a 16K cartridge with 2K of RAM, a title with a menu, Life at 96 by 80, Life at 40 by 38, and Red v Blue for two players. A four-player game is still to come. Before it came the Superchip edition and two plain 4K cartridges. Every cartridge passes its checks. Michael has played the first 4K cartridge in Stella. None has run on a real console.
+
+## Play it
+
+Not published yet. When it is, the landing page, `index.html`, will have the game running in the browser, the ROM, the manual and the source.
+
+- **The ROM:** [`downloads/b3s23-v1.0-rc1.bin`](downloads/b3s23-v1.0-rc1.bin), release candidate 1. A 16K cartridge of type E7, for Stella or a Harmony cartridge.
+- **The manual:** [`games/04-b3s23-hires/MANUAL.md`](games/04-b3s23-hires/MANUAL.md). It also says why the game is called B3/S23.
+- **The plain 4K version:** [`downloads/b3s23-4k-v1.0-rc1.bin`](downloads/b3s23-4k-v1.0-rc1.bin).
+
+To see the landing page on your own computer, run `python3 -m http.server` in this folder and open `http://localhost:8000`. The player will not start from a file opened directly.
 
 ## What exists
 
-- **High resolution**, in `games/04-b3s23-hires`: 96 by 80 cells, 7,680 of them, drawn the way CommaVid's Video Life drew them in 1981, with flicker. The glider gun runs at about 5 generations a second, a full random field at 1.2. Display and engine only so far. `SPEC.md` there has the rest.
-- **The Superchip edition**, in `games/03-b3s23-sc`: 8K of ROM and Atari's 128-byte RAM chip. A title whose logo is made of live cells, and Life on 40 by 38 cells across the whole screen, with the Gosper glider gun among its patterns. 6.2 generations a second. Red v Blue and a four-player game are to be added to it. `SPEC.md` there has the rest.
+![The title: the logo B3/S23 in cells, and under it a menu of three games and a setting](docs/img/title.png)
+
+![The glider gun at 96 by 80, with the status line](docs/img/hires-gun.png)
+
+The newest cartridge: its title, and its 96 by 80 game with two frames laid over each other. `make look` in `games/04-b3s23-hires` draws the second.
+
+- **The one binary**, in `games/04-b3s23-hires`. It starts on a title whose logo is made of live cells, and comes alive if left alone. The joystick moves up and down a menu of games, and fire starts one. The menu's last line sets how many generations a game runs.
+  - **96 by 80 cells**, 7,680 of them, drawn the way CommaVid's Video Life drew them in 1981, with flicker. A one-pixel cursor, nine patterns, a status line with the pattern's name and the generation count, walls or wrapping edges, a note for each generation. The glider gun runs at 5 generations a second, a single glider at 14, a full random field at 1.
+  - **40 by 38 cells** across the whole screen, with no flicker, at 6.2 generations a second. Nine patterns, the Gosper glider gun among them.
+  - **Red v Blue**, the DUEL line: the two-player game below, moved in as it is.
+  - `SPEC.md` there has the rest.
+- **The Superchip edition**, in `games/03-b3s23-sc`: 8K of ROM and Atari's 128-byte RAM chip. The title and the 40 by 38 game were built here first. It is overtaken now and stays as a step.
 - **The plain 4K cartridge**, in `games/01-b3s23`. Draw cells with a cursor or pick one of fourteen patterns, then run. 32 by 18 cells at 12.8 generations a second, or 16 by 9 big cells at 15, edges that wrap or walls, a note after every generation. `games/01-b3s23/SPEC.md` has the controls and how it works.
 - **Red v Blue**, in `games/02-red-v-blue`: two players, two joysticks, Immigration on a 16 by 20 board. Set up 10 cells each, then run for 240 generations with drops. Its `SPEC.md` has the rules, which are proposals.
 - An engine for one colour. It runs a 32 by 18 grid in the console's own 128 bytes of RAM at 12 generations a second.
@@ -30,6 +50,10 @@ The name is the rule: a cell is born on 3 neighbours and survives on 2 or 3.
 ## Layout
 
 ```
+index.html                   the landing page
+play/                        the browser player: a page, and the Stellerator emulator, which is not ours
+downloads/                   the two ROMs that are released
+LICENSE, LICENSE-DOCS        MIT for code and ROMs, CC BY-NC-SA 4.0 for the manual, documents and page
 docs/
   00-original-concept.md     the messages this project started from, unchanged
   01-feasibility-review.md   prior art, hardware limits, the measured engines, names
@@ -37,20 +61,23 @@ docs/
   history.md                 Life since 1970, Life on the 2600 since 1981, and what this project owes
   sources.md                 every source, and how each was read
   img/display-modes.png      what each display mode covers on a television
+  img/hires-gun.png          the 96 by 80 game, from Gopher2600
+  img/title.png              the title, from Gopher2600
 games/
   01-b3s23/                  the first cartridge: SPEC.md, src/, tools/, Makefile
   02-red-v-blue/             the second, for two players, laid out the same way
   03-b3s23-sc/               the Superchip edition: 8K, two banks, 40 by 38
-  04-b3s23-hires/            high resolution: 16K with 2K of RAM, 96 by 80
+  04-b3s23-hires/            the one binary: 16K with 2K of RAM, a title, 96 by 80, 40 by 38 and Red v Blue
   reference/
     engine-spike/            the two engines, the programs that measure them, the script that draws the picture
     video-life/              a script that measures how CommaVid's Video Life draws its grid. The ROM is not here
 shared/
   frame.inc, pos.inc,        the frame, positioning, and six digits of text
   text48.inc, font.inc
-  tools/vcs.py               a headless 2600 with a cycle-exact 6507, and three kinds of cartridge
+  tools/vcs.py               a headless 2600 with a cycle-exact 6507, and three kinds of cartridge: 4K, F8 with a Superchip, E7
   tools/gates.py             gates 1 to 5: size, opcodes, memory, frame shape, write timing
   tools/scenes.py            gate 6: pictures from Gopher2600
+  tools/check_page.py        the browser player, in headless Chrome
 ```
 
 The files in `shared/` come from Michael's other Atari work, with small changes. `vcs.py` began as `headless.py` in [Stella's Evolution](https://github.com/retroverse-studios/stellas-evolution).
@@ -65,7 +92,9 @@ make run        # opens it in Stella
 
 The joystick moves the cursor and fire flips a cell. RESET runs and pauses, and SELECT picks the next pattern. The left difficulty switch at A turns the edges into walls. The right one at A makes RESET run one generation at a time.
 
-`make pictures` renders the test card and four scenes in Gopher2600 and compares them with the approved ones. It needs Gopher2600 in `.tools/`, which `shared/tools/get-gopher2600.sh` builds.
+The newest cartridge builds the same way in `games/04-b3s23-hires`, as `build/hires.bin`. It starts on a title. Move the joystick up and down to choose a game and press fire to start it. In a game the controls are the ones above, and SELECT after the last pattern goes back to the title. The 96 by 80 game starts running, so press RESET to pause and draw. If Stella shows a solid block where a grid should be, set the cartridge type to E7 in its Game Properties.
+
+`make pictures` renders the test cards and the scenes in Gopher2600 and compares them with the approved ones. It needs Gopher2600 in `.tools/`, which `shared/tools/get-gopher2600.sh` builds.
 
 ## Checking the claims
 
@@ -101,8 +130,10 @@ The docs describe it, and give its speed as read from its source. Nobody has tim
 
 ## How this is made
 
-The idea is Michael Borck's. A generative AI model wrote the feasibility review, the two engines, the cartridge and their tests on 2026-11-28, at his direction. He has not reviewed the code yet.
+The idea is Michael Borck's. A generative AI model wrote the feasibility review, the engines, the cartridges, their tests, the manual and the landing page on 2026-11-28 and 29, at his direction. He has not reviewed the code yet.
 
 ## Licence
 
-MIT. See `LICENSE`.
+- The source code, the tools and the ROMs: MIT. See `LICENSE`.
+- The manual, the documents and the landing page: CC BY-NC-SA 4.0. See `LICENSE-DOCS`. This is proposed, as decision 35 says.
+- The emulator in `play/` is Stellerator, from 6502.ts, by Christian Speckner and contributors, under its own MIT licence. See `play/LICENSE-stellerator.md`.

@@ -188,9 +188,118 @@ He also said the back and forth over formats felt like banging his head against 
 
 Cartridges 1 to 3 stay as they are, as the steps that led here.
 
+## 27. How the high-resolution game plays
+
+**Status:** Accepted, 2026-11-28, under decision 26. Michael has not played it yet, and any of this can change when he has.
+
+Built in `games/04-b3s23-hires`. Its `SPEC.md` has the detail.
+
+- **The controls are cartridge 1's.** Joystick, fire, RESET, SELECT and the three switches do what they did there.
+- **It starts running**, on the glider gun, so that the first thing anyone sees is Life. SELECT brings a pattern in paused.
+- **A pause waits for the generation to finish.** The grid is updated in place, so a grid stopped half way is not a generation.
+- **The cursor is one cell**, drawn with the ball in its own colour, and blinks. It wraps at the edges.
+- **The status line** has the pattern's name and the generation count, in letters 3 pixels wide. It is drawn the way the grid is, so it flickers as the grid does and needs no kernel of its own design.
+- **Walls are a box** round the grid, in the cursor's colour, because the ball and the playfield share one.
+- **Nine patterns.** The grid has room for a row of 39 cells that grows without end, and for five oscillators at once. Soup fills the middle and not the whole grid, so that it runs at more than one generation a second.
+- **The note** for each generation takes its pitch from how many rows had work in them. That number costs nothing to keep. A count of live cells would cost engine time.
+- **The engine's work stops and restarts between bytes.** Units of a fixed size left about a fifth of the engine's time idle.
+
+The picture has 14 more lines than the display-only build, for the status line and the walls. That costs the engine about a seventh of its time, and the last point wins most of it back: the glider gun runs at 5.0 generations a second where the display-only build ran it at 4.9, and a full random field at 1.0 where it was 1.2.
+
+## 28. The title, its menu, and the way between the games
+
+**Status:** Accepted, 2026-11-29, under decision 26. Michael has not seen it yet, and any of this can change when he has.
+
+Step 3 of decision 26, built in `games/04-b3s23-hires`.
+
+- **The console starts on the title**, which is decision 25's logo in live cells. That replaces decision 27's start on the glider gun. The 96 by 80 game still begins on the gun, running, when it is chosen.
+- **The menu names a game by its grid:** 96X80, then 40X38. The grid is what differs between them, and six characters is what the strip holds. SELECT steps through the menu. Fire or RESET starts the game it shows.
+- **96X80 is first**, because it is the one Michael asked for.
+- **SELECT after a game's last pattern returns to the title.** Cartridge 3 did that, and it needs no new control.
+- **The two games are two programs in one cartridge.** Each keeps its own frame, kernel and engine, and the console's RAM is cleared on the way between them. Cartridge 3's code moved in nearly unchanged and its checks came with it. One program with two modes would have had to fit both sets of variables into 128 bytes.
+- **The 40 by 38 grid is in one block of RAM.** Cartridge 3 split it between the Superchip and the console because neither held 190 bytes. A RAM page here holds all of it, so the engine has one copy of its code where cartridge 3 had two.
+
+## 29. What goes out
+
+**Status:** Proposed, 2026-11-29. Michael asked whether the four cartridges are prototypes, and whether they end as one game or as a series by size: 1K, 2K, 4K, 8K, 8K with a Superchip.
+
+- **One binary is still the aim**, as decisions 23 and 26 say. It is cartridge 4.
+- **Cartridge 1 goes out beside it, as it is.** It is a whole game in a plain 4K cartridge, which is the kind Michael ranks first.
+- **Cartridges 2 and 3 stay in the repository** as the steps they were. Their games move into cartridge 4.
+- **No series by ROM size.** Decision 2 already found that ROM size changes nothing for Life. What limits the grid is RAM, and the repository already has that ladder: 128 bytes gives 576 cells, 256 bytes gives 1,520, and 2K gives 7,680.
+
+## 30. The menu is a list, worked with the joystick
+
+**Status:** Accepted, 2026-11-29. Michael, on seeing decision 28's title: "I was hoping to make it like a modern game where there's some menu and I move up and down to select the game."
+
+Decision 28 had one name on a strip above the logo, changed with SELECT. Now the logo is at the top of the screen and the games are listed under it, one to a line. The stick moves the choice up and down, and fire or RESET starts it. SELECT still moves the choice down, as a console's player expects.
+
+- **The chosen line is brighter and has an arrow.** Either alone could be missed on a poor picture.
+- **The list goes round at both ends**, and a held stick moves one line.
+- **Red v Blue and the four-player game will be lines on the list**, DUEL and QUAD. The screen has room for four lines.
+- **The logo sits where the whole grid would draw it**, so when it comes alive the menu goes and nothing else moves.
+
+## 31. Red v Blue moves in as it is
+
+**Status:** Accepted, 2026-11-29, under decision 26. Step 4 of its order.
+
+- **It is cartridge 2's game, unchanged**, as the DUEL line on the menu: a 16 by 20 board, decision 21's rules, the same kernel and engine. Its checks came with it. It is a third program in the cartridge, as decision 28 made the 40 by 38 game a second.
+- **Its board is in a RAM page.** In cartridge 2 it took 84 of the console's 128 bytes. Here those bytes are needed for what the programs share.
+- **A bigger board comes later.** This cartridge has the RAM for one. But the rules have never been played, and a board is easier to change than a game nobody has tried. So the duel goes in first at the size that is already proven.
+- **SELECT is a step back:** from a game to a new setup, from a setup with cells to an empty board, from an empty board to the title. In cartridge 2 SELECT only started again. Here it also has to be the way out.
+- **The title remembers the game just left**, and puts its arrow there.
+
+## 32. A setting for the number of generations, on the menu
+
+**Status:** Accepted, 2026-11-29. Michael, after playing in Stella: "Is there a setting where we can set the number of generations for each version of the game?" There was not.
+
+- **It is the menu's last line**, changed with the stick pushed left or right, or with fire. One setting serves every game. A setting for each game would be three more lines and little gain.
+- **The values are no limit, 100, 200, 500 and 1,000.** They are first guesses.
+- **In the Life games the run pauses at the number** and RESET runs it on. That makes it a way to see a pattern at a known generation.
+- **Red v Blue ends at the number.** With no limit it keeps decision 21's 240, because a duel with no end has no winner.
+- **It is kept from game to game** until the console is switched off. It is the one byte of the console's RAM that a move between programs does not clear.
+
+## 33. Red v Blue keeps its stripes
+
+**Status:** Accepted, 2026-11-29. Michael, after playing: "I actually like the striped version of the red v blue blocks."
+
+Cartridge 2's spec listed the stripes as a flaw, because they halve the brightness. They are now the look of the game, and a bigger board is to keep them.
+
+## 34. The first release has three games
+
+**Status:** Proposed, 2026-11-29. Michael, after playing: "This is feeling close", and then "any other feature needed?"
+
+Release candidate 1 is what is built: the title and its menu, Life on 96 by 80, Life on 40 by 38, Red v Blue, and the setting. Nothing more is needed for a first release. The four-player game on paddles, decision 26's last step, becomes the next version. It is the only part with no code yet, and nothing else waits on it.
+
+The ROM in `downloads/` is named `b3s23-v1.0-rc1.bin`. The plain 4K cartridge goes out beside it, as decision 29 proposed.
+
+## 35. Two licences
+
+**Status:** Proposed, 2026-11-29. Michael asked: "Is MIT good for the code, and CC-BY-NC for the manual etc.?"
+
+- **MIT for the source code, the tools and the ROMs**, as decision 13 already has it.
+- **CC BY-NC-SA 4.0 for the manual, the documents and the landing page**, in `LICENSE-DOCS`. It is the licence Stella's Evolution uses for its written content, share-alike included.
+- The documents were published under MIT until now. Those versions stay under MIT. The new licence covers them from 2026-11-29 on.
+- The non-commercial term covers the writing and the pictures only. It does not stop anyone selling the ROM, because the code that makes the ROM is MIT. If that is to be stopped, the code needs a different licence, and that is a bigger decision than this one.
+
+## 36. A landing page with the game playing in it
+
+**Status:** Proposed, 2026-11-29. Michael asked for a landing page where the ROM can be downloaded, the game played in the browser, and the source downloaded. It is built and not published: publishing waits for his word.
+
+- **`index.html` at the top of the repository**, for GitHub Pages, as Stella's Evolution has it. It keeps that page's look.
+- **The player is Stellerator**, from the 6502.ts project, MIT, copied unchanged into `play/`. It recognises the cartridge by itself and blends frames, which softens the 96 by 80 game's flicker.
+- **Javatari was tried first and set aside.** It is AGPL, and its M-Network cartridge never switches the 1K of RAM back out once it is switched in, so this ROM shows a black screen in it.
+- **The player is a page of its own**, `play/index.html`, shown in a frame. Keys pressed in it do not scroll the landing page, and `shared/tools/check_page.py` can test it alone.
+- **`downloads/` holds copies of the built ROMs.** `.gitignore` still keeps `build/` out, so these two files are the only ROMs in the repository, and they are this project's own.
+
 ## Not yet decided
+
+- Whether the page gets an address of its own, as Stella's Evolution has.
+- How big Red v Blue's board should be in the one binary.
+- A second cartridge of early computing and AI ideas, on the same 16K hardware: Michael's idea of 2026-11-29. He named a Mandelbrot set, a Monte Carlo simulation, Bayesian statistics, ELIZA and flocking birds. Nothing is designed. It would be its own project, after this one.
+- Whether cartridge 4's folder and ROM, still named `hires`, should be renamed now that they hold everything.
 
 - A score for the solo game. The review's section 6 proposes one.
 - NTSC only, or PAL as well.
-- Sound: a fingerprint, a playhead, or both.
+- Sound: decision 27 has a note for each generation. A playhead, or anything richer, is open.
 - Whether the solo game should give up some speed for more rows. The review's section 5 has the trade.

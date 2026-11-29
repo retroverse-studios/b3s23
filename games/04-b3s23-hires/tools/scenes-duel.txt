@@ -1,0 +1,25 @@
+# Gate 6 scenes for Red v Blue, from its test card ROM, build/cardd.bin,
+# which starts in that game with cells on the board. Gopher2600's script
+# cannot work a joystick, so the main ROM's scenes cannot place cells.
+# The card's cells are put in without being counted, so the strip shows
+# no cells until the first generation ends.
+
+# RESET at frame 30, then 270 frames of the duel
+[duel-running]
+BREAK FR 30
+RUN
+PANEL HOLD RESET
+STEP FRAME
+PANEL RELEASE RESET
+BREAK FR 300
+RUN
+
+# the end, 240 generations on: the background is the winner's colour
+[duel-over]
+BREAK FR 30
+RUN
+PANEL HOLD RESET
+STEP FRAME
+PANEL RELEASE RESET
+BREAK FR 2900
+RUN

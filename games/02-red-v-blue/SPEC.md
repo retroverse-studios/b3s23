@@ -2,7 +2,7 @@
 
 Two players, two joysticks, one board. Each colour lives by Conway's rules, and a newborn cell takes the colour most of its three parents have. That rule is Immigration, Don Woods's two-player Life from 1971. Plain 4K: 4,096 bytes of ROM, the console's own 128 bytes of RAM, no extra chip. NTSC.
 
-**Status, 2026-11-28:** playable in the test tools and Gopher2600. Every check below passes. Nobody has played it yet, in Stella or on a console.
+**Status, 2026-11-29:** this game is now also in cartridge 4, `games/04-b3s23-hires`, as the DUEL line on its menu, and changes to it will be made there. This cartridge stays as the plain 4K version. As of 2026-11-28 it was playable in the test tools and Gopher2600. Every check below passes. Nobody has played it yet, in Stella or on a console.
 
 The rules of the duel are proposals. Michael asked for a setup, drops during the game, a limit on drops, and more drops for surviving. The numbers here are first guesses, all in constants at the top of `src/main.asm`.
 
@@ -92,7 +92,7 @@ Not checked yet:
 ## 7. Known flaws
 
 - On the end screen, the right end of line 64 turns the winner's colour a line early. The background can only change after the digits, and the digits finish at cycle 29.
-- A cell is drawn as stripes, so the board is half as bright as cartridge 1's.
+- A cell is drawn as stripes, so the board is half as bright as cartridge 1's. Michael has since said he likes the stripes: decision 33.
 
 ## 8. What could change after play
 

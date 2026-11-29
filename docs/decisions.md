@@ -267,7 +267,7 @@ Cartridge 2's spec listed the stripes as a flaw, because they halve the brightne
 
 ## 34. The first release has three games
 
-**Status:** Proposed, 2026-11-29. Michael, after playing: "This is feeling close", and then "any other feature needed?"
+**Status:** Accepted, 2026-11-29, by publishing it: "Let's push so the game is technically live." Michael, after playing: "This is feeling close", and then "any other feature needed?"
 
 Release candidate 1 is what is built: the title and its menu, Life on 96 by 80, Life on 40 by 38, Red v Blue, and the setting. Nothing more is needed for a first release. The four-player game on paddles, decision 26's last step, becomes the next version. It is the only part with no code yet, and nothing else waits on it.
 
@@ -275,7 +275,7 @@ The ROM in `downloads/` is named `b3s23-v1.0-rc1.bin`. The plain 4K cartridge go
 
 ## 35. Two licences
 
-**Status:** Proposed, 2026-11-29. Michael asked: "Is MIT good for the code, and CC-BY-NC for the manual etc.?"
+**Status:** Accepted, 2026-11-29. Michael asked: "Is MIT good for the code, and CC-BY-NC for the manual etc.?" Told that MIT lets anyone sell the ROM so long as his copyright notice stays with it, he said "No one is really going to sell the ROM" and had it pushed.
 
 - **MIT for the source code, the tools and the ROMs**, as decision 13 already has it.
 - **CC BY-NC-SA 4.0 for the manual, the documents and the landing page**, in `LICENSE-DOCS`. It is the licence Stella's Evolution uses for its written content, share-alike included.
@@ -284,13 +284,27 @@ The ROM in `downloads/` is named `b3s23-v1.0-rc1.bin`. The plain 4K cartridge go
 
 ## 36. A landing page with the game playing in it
 
-**Status:** Proposed, 2026-11-29. Michael asked for a landing page where the ROM can be downloaded, the game played in the browser, and the source downloaded. It is built and not published: publishing waits for his word.
+**Status:** Accepted, 2026-11-29. Michael asked for a landing page where the ROM can be downloaded, the game played in the browser, and the source downloaded. He said "push" and then "turn on the page" the same day. It is at <https://retroverse-studios.github.io/b3s23/>.
 
 - **`index.html` at the top of the repository**, for GitHub Pages, as Stella's Evolution has it. It keeps that page's look.
 - **The player is Stellerator**, from the 6502.ts project, MIT, copied unchanged into `play/`. It recognises the cartridge by itself and blends frames, which softens the 96 by 80 game's flicker.
 - **Javatari was tried first and set aside.** It is AGPL, and its M-Network cartridge never switches the 1K of RAM back out once it is switched in, so this ROM shows a black screen in it.
 - **The player is a page of its own**, `play/index.html`, shown in a frame. Keys pressed in it do not scroll the landing page, and `shared/tools/check_page.py` can test it alone.
 - **`downloads/` holds copies of the built ROMs.** `.gitignore` still keeps `build/` out, so these two files are the only ROMs in the repository, and they are this project's own.
+
+## 37. Fire held still runs the game
+
+**Status:** Accepted, 2026-11-29. Michael, playing in the browser an hour after release candidate 1 went up: "I can pause the game but having trouble resuming the game. Suggestions?"
+
+Fire paused a running game. Once paused, fire turned cells on and off, so only the RESET switch could run it again, and in the browser that was Shift+Enter. A player with a joystick in hand could stop the game and not start it.
+
+- **In both Life games, fire held still for 40 frames runs the game.** The press flips the cell under the cursor as before, and when the hold runs the game that cell is put back as it was. A tap still flips a cell. Fire held while the stick is pushed still draws.
+- **A hold counts only from a press made in edit mode.** Fire still held from the press that paused does not run the game again.
+- **RESET still runs and pauses.**
+- **In the browser player, R is RESET and T is SELECT**, and the button says "RESET: run or pause".
+- **This is release candidate 2.** The ROM in `downloads/` is `b3s23-v1.0-rc2.bin`, and rc1's file is gone from the page.
+
+Red v Blue is not changed: its fire places cells and makes drops, and RESET starts it.
 
 ## Not yet decided
 

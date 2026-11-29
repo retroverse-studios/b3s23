@@ -299,6 +299,30 @@ frames(run, 200, stick="U")
 say("the cursor wraps at 40 columns and 38 rows", ram(run, "cursX") < COLS and ram(run, "cursY") < ROWS)
 
 run = fresh()
+before = cells_of(run.m)
+hold = sym["FHOLD"]
+frames(run, hold - 5, fire=True)
+flipped = cells_of(run.m) ^ before
+early = ram(run, "state")
+frames(run, 10, fire=True)
+say(f"fire held still for {hold} frames runs the game, and puts back the cell the press flipped",
+    len(flipped) == 1 and early == EDIT and ram(run, "state") == RUN,
+    f"{len(flipped)} cell flipped, state {early} then {ram(run, 'state')}")
+frames(run, 3)
+run.frame(fire=True)                        # a new press: pause
+n = 0
+while ram(run, "state") != EDIT and n < 60:
+    run.frame(fire=True)
+    n += 1
+at = gencount(run.m)
+frames(run, hold + 30, fire=True)           # still held from the pause
+say("fire still held from the press that paused does not run it again",
+    ram(run, "state") == EDIT and gencount(run.m) == at, f"state {ram(run, 'state')}")
+frames(run, 3)
+frames(run, hold + 30, fire=True, stick="R")
+say("and fire held with the stick pushed paints, and does not run", ram(run, "state") == EDIT)
+
+run = fresh()
 run.frame(reset=True, right_a=True)
 frames(run, 60, right_a=True)
 say("right difficulty at A: RESET runs exactly one generation",

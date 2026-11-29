@@ -33,8 +33,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
   <button id="power">POWER ON</button>
 </div>
 <div id="bar">
-  <button id="reset" title="The console's RESET switch">RESET</button>
-  <button id="select" title="The console's SELECT switch">SELECT</button>
+  <button id="reset" title="The console's RESET switch. Key: R">RESET: run or pause</button>
+  <button id="select" title="The console's SELECT switch. Key: T">SELECT: next pattern</button>
   <label title="The left difficulty switch at A"><input type="checkbox" id="walls">Walls</label>
   <label title="The right difficulty switch at A"><input type="checkbox" id="onestep">One generation</label>
   <label title="The TV type switch"><input type="checkbox" id="bw">Black and white</label>
@@ -44,14 +44,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 <p id="keys">
   Click the picture first. <b>Arrow keys</b> or <b>W A S D</b>, and <b>Space</b> to fire: the left joystick.
   <b>I J K L</b> and <b>B</b>: the right joystick, which is blue in DUEL.
-  <b>Shift+Enter</b> is RESET and <b>Shift+Space</b> is SELECT. <b>P</b> pauses the emulator. <b>Enter</b> is full screen.
+  <b>R</b> is RESET, which runs and pauses a game. <b>T</b> is SELECT, the next pattern.
+  In Life, holding fire still also runs the game. <b>P</b> freezes the emulator. <b>Enter</b> is full screen.
 </p>
 
 <script src="stellerator-embedded.js"></script>
 <script>
 (function () {
   'use strict';
-  var ROM = '../downloads/b3s23-v1.0-rc1.bin';
+  var ROM = '../downloads/b3s23-v1.0-rc2.bin';
   var box = document.getElementById('box'), canvas = document.getElementById('screen');
   var power = document.getElementById('power'), note = document.getElementById('note');
   var st = null, panel = null;
@@ -109,9 +110,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
   document.getElementById('select').addEventListener('click', function () { hold(panel && panel.select()); });
   ['walls', 'onestep', 'bw'].forEach(function (id) { document.getElementById(id).addEventListener('change', setSwitches); });
   document.getElementById('full').addEventListener('click', function () { st && st.toggleFullscreen(); });
-  // the keys that play the game should not scroll the page
+  // The keys that play the game should not scroll the page. R and T work the
+  // console's RESET and SELECT, which the emulator itself puts on Shift+Enter
+  // and Shift+Space. Shift+R is the emulator's own hard reset, so it is left alone.
   window.addEventListener('keydown', function (e) {
-    if (st && [32, 37, 38, 39, 40].indexOf(e.keyCode) >= 0 && e.target.tagName !== 'INPUT') e.preventDefault();
+    if (!st || e.target.tagName === 'INPUT') return;
+    if ([32, 37, 38, 39, 40].indexOf(e.keyCode) >= 0) e.preventDefault();
+    if (e.repeat || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.keyCode === 82) hold(panel.reset());
+    if (e.keyCode === 84) hold(panel.select());
   });
   // ?walls=1, ?onestep=1 and ?bw=1 set the switches. ?autostart=1 powers on without a
   // click and ?press=reset then presses RESET: shared/tools/check_page.py uses those.

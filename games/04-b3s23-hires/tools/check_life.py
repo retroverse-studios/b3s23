@@ -304,6 +304,32 @@ say("fire held while moving paints", g.cells() == before | {(60, c) for c in ran
     f"{sorted(g.cells() - before)}")
 g.frames(3)
 
+# fire held still runs. A new console for it: the cells are left as they were.
+h = Game()
+h.loaded()
+h.paused()
+still = h.cells()
+hold = sym["HOLD"]
+h.frames(hold - 5, fire=True)
+flipped = h.cells() ^ still
+early = h.v("mode")
+h.frames(10, fire=True)
+say(f"fire held still for {hold} frames runs the game, and puts back the cell the press flipped",
+    len(flipped) == 1 and early == 0 and h.v("mode") == 1 and h.v("run") == 1,
+    f"{len(flipped)} cell flipped, mode {early} then {h.v('mode')}")
+h.frames(40, fire=True)
+say("held on, it goes on running", h.v("mode") == 1 and h.v("run") == 1)
+h.frames(3)
+h.frames(3, fire=True)                      # a new press: pause
+h.until(lambda: h.v("mode") == 0, fire=True)
+at = h.gen()
+h.frames(hold + 30, fire=True)              # still held from the pause
+say("fire still held from the press that paused does not run it again", h.v("mode") == 0 and h.gen() == at)
+h.frames(3)
+h.frames(hold + 30, fire=True, stick="R")
+say("and fire held with the stick pushed draws, and does not run", h.v("mode") == 0 and h.gen() == at)
+h.frames(3)
+
 painted = g.cells()
 g.tap(reset=True)
 say("RESET runs it again, and the cursor goes", g.v("run") == 1 and g.v("mode") == 1 and g.v("cur") == 0xFF)

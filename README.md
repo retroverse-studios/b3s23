@@ -8,9 +8,9 @@ The name is the rule: a cell is born on 3 neighbours and survives on 2 or 3.
 
 ## Play it
 
-Not published yet. When it is, the landing page, `index.html`, will have the game running in the browser, the ROM, the manual and the source.
+**The landing page:** <https://retroverse-studios.github.io/b3s23/>. It has the game running in the browser, the ROM, the manual and the source.
 
-- **The ROM:** [`downloads/b3s23-v1.0-rc1.bin`](downloads/b3s23-v1.0-rc1.bin), release candidate 1. A 16K cartridge of type E7, for Stella or a Harmony cartridge.
+- **The ROM:** [`downloads/b3s23-v1.0-rc2.bin`](downloads/b3s23-v1.0-rc2.bin), release candidate 2. A 16K cartridge of type E7, for Stella or a Harmony cartridge.
 - **The manual:** [`games/04-b3s23-hires/MANUAL.md`](games/04-b3s23-hires/MANUAL.md). It also says why the game is called B3/S23.
 - **The plain 4K version:** [`downloads/b3s23-4k-v1.0-rc1.bin`](downloads/b3s23-4k-v1.0-rc1.bin).
 
@@ -135,5 +135,5 @@ The idea is Michael Borck's. A generative AI model wrote the feasibility review,
 ## Licence
 
 - The source code, the tools and the ROMs: MIT. See `LICENSE`.
-- The manual, the documents and the landing page: CC BY-NC-SA 4.0. See `LICENSE-DOCS`. This is proposed, as decision 35 says.
+- The manual, the documents and the landing page: CC BY-NC-SA 4.0. See `LICENSE-DOCS`.
 - The emulator in `play/` is Stellerator, from 6502.ts, by Christian Speckner and contributors, under its own MIT licence. See `play/LICENSE-stellerator.md`.

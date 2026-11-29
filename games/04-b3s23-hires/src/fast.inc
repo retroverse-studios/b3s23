@@ -414,6 +414,8 @@ FToTitle
 FLoadIt sta pattern             ; A = the pattern to load
         lda #ST_LOAD1
         sta state
+        lda #0
+        sta fhold
         rts
 
         ; ---- the game
@@ -443,6 +445,8 @@ FLoadIt sta pattern             ; A = the pattern to load
 
 .edit   lsr tr                  ; RESET runs. C = RESET, tr bit 6 = fire
         bcc .noRun
+.goRun  lda #0                  ; RESET, or fire held: run
+        sta fhold
         lda #ST_RUN
         bit SWCHB
         bpl .go
@@ -466,6 +470,8 @@ FLoadIt sta pattern             ; A = the pattern to load
         sta AUDC0
         lda #6
         sta sndVol
+        lda #1
+        sta fhold
 
 .noFire lda SWCHA               ; the stick, with repeat
         and #$F0
@@ -473,8 +479,25 @@ FLoadIt sta pattern             ; A = the pattern to load
         bne .held
         lda #0
         sta rpt
+        bit inPrev              ; the stick is still. Fire held since a press
+        bpl .let                ; here, for long enough: put the cell back as
+        lda fhold               ; it was, and run
+        beq .rts2
+        inc fhold
+        lda fhold
+        cmp #FHOLD
+        bcc .rts2
+        jsr FCellAddr
+        lda FG_R,x
+        eor tp
+        sta FG_W,x
+        jmp .goRun
+.let    lda #0
+        sta fhold
         rts
 .held   sta s0
+        lda #0                  ; fire held while the stick is pushed paints:
+        sta fhold               ; it is not a hold to run
         lda rpt
         bne .wait
         lda #FFIRST_DELAY

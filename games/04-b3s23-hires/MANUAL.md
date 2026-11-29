@@ -2,7 +2,7 @@
 
 Conway's Game of Life for the Atari 2600.
 
-Release candidate 1. For NTSC consoles. One or two players.
+Release candidate 2. For NTSC consoles. One or two players.
 
 ## 1. What this is
 
@@ -62,9 +62,13 @@ The top of the screen shows the pattern's name and the number of generations so 
 | Control | While it is paused | While it runs |
 |---|---|---|
 | Joystick | Move the cursor. Hold it to keep moving | |
-| Fire | Turn the cell under the cursor on or off. Hold it and move to draw | Pause |
+| Fire, tapped | Turn the cell under the cursor on or off | Pause |
+| Fire, held while you move | Draw | |
+| Fire, held still | Run. The cell under the cursor is left as it was | |
 | RESET | Run | Pause |
 | SELECT | Bring in the next pattern, paused. After the last one, go back to the title | The same |
+
+So the fire button alone will do: tap it to pause, and hold it for a moment to run again.
 
 A pause waits for the generation in hand to finish. On a crowded grid that can take a second.
 
@@ -94,7 +98,7 @@ This grid is not endless. What reaches an edge comes back on the other side, or 
 
 The same game with bigger cells, across the whole width of the screen. It does not flicker, and it runs at about 6 generations a second whatever is on the grid.
 
-It begins on the acorn, paused, so press RESET to set it going.
+It begins on the acorn, paused, so hold fire or press RESET to set it going.
 
 The controls are the same as on 96 by 80. The cursor here is a red block the size of a cell.
 
@@ -159,7 +163,7 @@ In **the browser**, click the picture first:
 |---|---|
 | Left joystick and fire | Arrow keys or W, A, S, D, and Space |
 | Right joystick and fire | I, J, K, L and B |
-| SELECT, RESET | Shift+Space, Shift+Enter, or the buttons under the picture |
+| RESET, SELECT | R and T, or the buttons under the picture |
 | Difficulty and TV type | The boxes under the picture |
 
 ## 11. Things to try

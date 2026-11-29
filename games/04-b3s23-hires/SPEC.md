@@ -40,7 +40,7 @@ It starts on the Gosper glider gun, running.
 | Control | In edit mode | While running |
 |---|---|---|
 | Joystick | Move the cursor. Held, it repeats. It wraps at the edges | |
-| Fire | Flip the cell. Held while moving, it paints | Pause |
+| Fire | Flip the cell. Held while moving, it paints. Held still for 40 frames, it runs, and the cell is put back | Pause |
 | RESET | Run | Pause |
 | SELECT | The next pattern, paused. After the last, the title | The same |
 | Left difficulty | B: the grid wraps. A: walls, shown as a box round the grid | |
@@ -117,9 +117,9 @@ Three programs share the cartridge. Each has its own frame, kernel and engine.
 
 | Slice | What | Free |
 |---|---|---|
-| 0 | 96 by 80: the frame, the controls, the status line and its kernel, the sound | 826 bytes |
+| 0 | 96 by 80: the frame, the controls, the status line and its kernel, the sound | 776 bytes |
 | 1 | 96 by 80: the pattern loader, the patterns and their names, 256 bytes of noise for the soup | 779 bytes |
-| 2 | The title and 40 by 38: the frame, the kernels, the controls, the strip | 94 bytes |
+| 2 | The title and 40 by 38: the frame, the kernels, the controls, the strip | 44 bytes |
 | 3 | 40 by 38: the engine and its two tables of 256 | 256 bytes |
 | 4 | 40 by 38: the pattern loader and the patterns | 1,367 bytes |
 | 5 | Red v Blue: the frame, the kernel, the controls, its own copy of the strip | 800 bytes |
@@ -276,9 +276,9 @@ Red v Blue's engine is cartridge 2's, unchanged but for where the board is. It w
 | Check | Tool | What it proves |
 |---|---|---|
 | Gates 1 to 5 | `shared/tools/gates.py` with `tools/timing.py` | 16,384 bytes, documented opcodes, no read of a RAM write port, the stack within 12 bytes, a cold boot with random RAM runs like a clean one, 104,704 frames all 262 lines with the picture on and off on one of the three programs' lines, 120 million kernel writes inside their windows, no frame's work past its timer. The random runs wander through the title and all three games |
-| The title and 40 by 38 | `tools/check_fast.py` | Power-on. The menu: the stick, SELECT, fire and RESET, the setting and its five values, and where the work between its lines ends. Every pattern as drawn. 640 generations equal Python's, with both kinds of edge. The longest unit of work. The controls. The title's show and its return. The move to the 96 by 80 game and back: every frame whole, 2,271 cycles one way and 1,598 the other, a held button not taken as a press, both voices silenced. With the setting at 100, both Life games pause at generation 100, and the setting is still there afterwards |
+| The title and 40 by 38 | `tools/check_fast.py` | Power-on. The menu: the stick, SELECT, fire and RESET, the setting and its five values, and where the work between its lines ends. Every pattern as drawn. 640 generations equal Python's, with both kinds of edge. The longest unit of work. The controls, with fire held still to run. The title's show and its return. The move to the 96 by 80 game and back: every frame whole, 2,271 cycles one way and 1,598 the other, a held button not taken as a press, both voices silenced. With the setting at 100, both Life games pause at generation 100, and the setting is still there afterwards |
 | Red v Blue | `tools/check_duel.py` | DUEL on the menu starts it. 1,600 generations from 16 random two-colour boards equal Immigration computed in Python, with both kinds of edge, and the counts on the strip match the board each time. The longest unit. Setup halves, the 10-cell limit, taking back, no placing on the other colour. Three drops, a drop landing at the end of its generation, a drop earned at 32. The end at 240 and the winner's colour. SELECT's three steps back, and the title's arrow on DUEL afterwards. With the setting at 100, the game ends at 100 and the bar runs its 16 positions |
-| 96 by 80 | `tools/check_life.py` | The patterns behave as named. The start from the title. 664 generations equal Python's, with both kinds of edge: the gun, an R-pentomino, gliders over every corner, cells along every edge, random fields. All units of work end with time on the timer. Pause, the cursor, flipping and painting, one generation at a time, every pattern as SELECT loads it, the status line's text, the sound |
+| 96 by 80 | `tools/check_life.py` | The patterns behave as named. The start from the title. 664 generations equal Python's, with both kinds of edge: the gun, an R-pentomino, gliders over every corner, cells along every edge, random fields. All units of work end with time on the timer. Pause, the cursor, flipping and painting, fire held still to run, one generation at a time, every pattern as SELECT loads it, the status line's text, the sound |
 | The pictures | `tools/check_picture.py`, `check_fast_picture.py` and `check_duel_picture.py` (`make pictures`) | A test card for each game in Gopher2600. 96 by 80, over two frames: each cell lit on both its lines in its own frame, dark in the other, the cursor one pixel on its cell, and with walls a box round the grid and nothing else changed. 40 by 38: every cell on all four of its lines, and the cursor on its cell. Red v Blue: every cell red on the first line of each pair and blue on the second, the time bar, both cursors |
 | Scenes | `shared/tools/scenes.py` (`make pictures`) | Fourteen approved pictures of one frame each: the title with each line of its menu chosen, the logo alive, three of the 40 by 38 game, three of the 96 by 80 game, and three of Red v Blue |
 | The browser | `shared/tools/check_page.py`, run by hand | In headless Chrome, the player on the landing page runs this ROM: the title, then the 96 by 80 game, with its Walls and Black and white boxes working the right switches |

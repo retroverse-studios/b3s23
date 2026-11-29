@@ -52,6 +52,7 @@ TEXT_ROWS       = 5
 X0              = 32            ; the grid's left edge, on even frames
 DELAY           = 14            ; frames before a held joystick repeats
 REPEAT          = 2             ; and frames between repeats
+HOLD            = 40            ; frames fire is held still, in edit mode, to run
 CELLS_A_UNIT    = 6             ; cells the loader plots in one unit of work
 BLANK           = 10            ; the blank digit
 NAME_BYTES      = 6             ; a pattern's name on the status line: 12 letters
@@ -105,6 +106,7 @@ FL_TITLE        = $40           ; flags: the load under way is the title's
 
 FFIRST_DELAY    = 16
 FREPEAT_DELAY   = 3
+FHOLD           = 40            ; frames fire is held still, in edit mode, to run
 FNOTE_VOL       = 10
 FATTRACT_AFTER  = 2             ; times the frame counter wraps, about 8 seconds
 FATTRACT_GENS   = $03           ; hundreds of generations before the logo comes back
@@ -290,6 +292,7 @@ jc      ds 1                    ; column
 jn      ds 1                    ; cells left
 jd      ds 1                    ; step
 jk      ds 1
+fh      ds 1                    ; frames fire has been held still since a press in edit mode, or 0
 ramEnd
 
 ; The title and the 40 by 38 game use the bytes from here up in their own
@@ -307,6 +310,7 @@ curRowZ ds 1                    ; first loop or its second; else $FF
 pattern ds 1
 inPrev  ds 1                    ; held last frame: 7 fire, 1 select, 0 reset
 stPrev  ds 1                    ; the stick last frame: 5 down, 4 up
+fhold   ds 1                    ; frames fire has been held still since a press in edit mode, or 0
 rpt     ds 1                    ; stick repeat; on the title, the idle count
 sndVol  ds 1
 pop     ds 1                    ; cells counted this generation, mod 256
@@ -363,10 +367,13 @@ DT48Tmp  = DtU
 DlineCnt = DtX                  ; the kernel's line-pair counter, after the strip
 DbgCol   = DtO                  ; the background below the strip, set in line 64
 
-        IF ramEnd > $F0 || ramEndF > $F0 || DramEnd > $F0
+; The stack has the top 12 bytes, $F4 to $FF. gates.py checks that no
+; program goes deeper.
+        IF ramEnd > $F4 || ramEndF > $F4 || DramEnd > $F4
             ECHO "RAM overflows into the stack reserve"
             ERR
         ENDIF
+        ECHO "RAM ends at", ramEnd, ramEndF, DramEnd
 
 ; ---------------------------------------------------------------------
 ; One line of six strips. Both sprites show three copies 32 pixels apart,
@@ -678,6 +685,7 @@ Logic
         sta job
         lda #0
         sta auto
+        sta fh
         lda #8
         sta snd1
         sta AUDF1
@@ -701,7 +709,9 @@ Logic
 .edit   lda tX
         lsr
         bcc .noRun
-        lda #MODE_RUN           ; RESET: run
+.goRun  lda #0                  ; RESET, or fire held: run
+        sta fh
+        lda #MODE_RUN
         sta run
         sta mode
         lda SWCHB               ; right difficulty at A: one generation
@@ -717,6 +727,8 @@ Logic
         sta joyT
         beq .fire
 .dir    sta tX
+        lda #0                  ; fire held while the stick is pushed draws:
+        sta fh                  ; it is not a hold to run
         lda joyT
         beq .first
         dec joyT
@@ -760,7 +772,26 @@ Logic
         lda #$80                ; moved with fire held: paint
         bne .plot
 .fire   lda tA
-        bpl .show
+        bmi .press
+        bit fPrev               ; no new press. Fire held still since a press
+        bpl .let                ; here, for long enough: put the cell back as
+        lda fh                  ; it was, and run
+        beq .show
+        inc fh
+        lda fh
+        cmp #HOLD
+        bcc .show
+        lda #0
+        sta pm
+        ldx cx
+        ldy cy
+        jsr FarPlot
+        jmp .goRun
+.let    lda #0
+        sta fh
+        beq .show               ; always
+.press  lda #1
+        sta fh
         lda #0                  ; fire, newly pressed: flip the cell
 .plot   sta pm
         ldx cx

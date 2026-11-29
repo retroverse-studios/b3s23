@@ -137,6 +137,7 @@ DGAME_GENS      = 240           ; unless the menu's setting says otherwise
 DFIRST_DELAY    = 16
 DREPEAT_DELAY   = 4
 DNOTE_VOL       = 10
+DAI_PATIENCE    = 24            ; cells the console looks at for a good drop before it takes a fair one
 
 DRED_COL        = $46
 DBLUE_COL       = $86
@@ -358,6 +359,11 @@ Drpt    ds 2                    ; stick repeat countdowns
 DsndVol ds 1
 Dflags  ds 1                    ; bit 0 red, bit 1 blue: a drop asked for
 Dlim    ds 1                    ; the timer value the engine stops at
+Dai     ds 1                    ; bit 0 red, bit 1 blue: the console plays this colour
+Drng    ds 1                    ; 8-bit LFSR, never 0
+DaiTx   ds 2                    ; where the console means to drop: column
+DaiTy   ds 2                    ; and row, or $FF while it is still looking
+DaiTry  ds 2                    ; cells looked at since its last choice
 DramEnd
 
 ; Overlays on the scratch bytes, used only between engine units.

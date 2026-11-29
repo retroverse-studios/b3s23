@@ -76,6 +76,7 @@ It is cartridge 2's game, moved in as it was. `games/02-red-v-blue/SPEC.md` has 
 - **Setting up.** Red's cursor stays in the left half and blue's in the right. Fire places a cell of your colour, or takes one back, up to 10 each. The strip shows red's count, then blue's.
 - **Running.** RESET starts. Each player has 3 drops: fire puts a cell under your cursor at the end of the generation, if the cell is empty. A player with cells earns another drop every 32 generations, up to 9. The bar under the counts is the time left.
 - **The end.** After 240 generations, or the number the menu's setting gives, the background turns the winner's colour, or grey for a draw. RESET starts a new game.
+- **One player.** A colour with no cells placed when RESET starts the game is played by the console. It begins with one of four sets of ten cells in its own half, and uses its drops. If neither colour has placed a cell, the console plays both.
 - **SELECT is a step back.** From a game it stops for a new setup. With cells placed it clears the board. On an empty board it goes to the title.
 - **Left difficulty** at A gives walls, as in the other games.
 
@@ -122,7 +123,7 @@ Three programs share the cartridge. Each has its own frame, kernel and engine.
 | 2 | The title and 40 by 38: the frame, the kernels, the controls, the strip | 44 bytes |
 | 3 | 40 by 38: the engine and its two tables of 256 | 256 bytes |
 | 4 | 40 by 38: the pattern loader and the patterns | 1,367 bytes |
-| 5 | Red v Blue: the frame, the kernel, the controls, its own copy of the strip | 800 bytes |
+| 5 | Red v Blue: the frame, the kernel, the controls, the console as a player, its own copy of the strip | 544 bytes |
 | 6 | Red v Blue: the engine and a table of 256 | 256 bytes |
 | The last 1.5K | 96 by 80: the grid's kernel and the engine. For all three: reset, the move between programs, calls between slices | 138 bytes |
 
@@ -269,6 +270,8 @@ The 40 by 38 engine is cartridge 3's, with the whole grid in one block of RAM wh
 
 Red v Blue's engine is cartridge 2's, unchanged but for where the board is. It works out which cells live as Life does, on both colours together, and then which of them are red: an empty cell with two or more red cells round it, or a cell that is red already. A generation is 22 units: one a row, then a count of each colour. The time bar has 15 steps in a game of any length: the engine adds 15 for every generation and steps the bar each time the sum passes the game's length.
 
+**The console as a player** is in slice 5 with the controls, and does its thinking in the frame's picture-off time before the engine. Every fourth frame it does one small thing: a step of its cursor, or a look at one empty cell and the eight round it, which costs about 900 cycles. Red thinks on one frame and blue two frames later, so the two never share a frame. A generation still takes 11.0 frames.
+
 ## 8. Checks
 
 `make` runs the first four. All pass as of 2026-11-29.
@@ -277,7 +280,7 @@ Red v Blue's engine is cartridge 2's, unchanged but for where the board is. It w
 |---|---|---|
 | Gates 1 to 5 | `shared/tools/gates.py` with `tools/timing.py` | 16,384 bytes, documented opcodes, no read of a RAM write port, the stack within 12 bytes, a cold boot with random RAM runs like a clean one, 104,704 frames all 262 lines with the picture on and off on one of the three programs' lines, 120 million kernel writes inside their windows, no frame's work past its timer. The random runs wander through the title and all three games |
 | The title and 40 by 38 | `tools/check_fast.py` | Power-on. The menu: the stick, SELECT, fire and RESET, the setting and its five values, and where the work between its lines ends. Every pattern as drawn. 640 generations equal Python's, with both kinds of edge. The longest unit of work. The controls, with fire held still to run. The title's show and its return. The move to the 96 by 80 game and back: every frame whole, 2,271 cycles one way and 1,598 the other, a held button not taken as a press, both voices silenced. With the setting at 100, both Life games pause at generation 100, and the setting is still there afterwards |
-| Red v Blue | `tools/check_duel.py` | DUEL on the menu starts it. 1,600 generations from 16 random two-colour boards equal Immigration computed in Python, with both kinds of edge, and the counts on the strip match the board each time. The longest unit. Setup halves, the 10-cell limit, taking back, no placing on the other colour. Three drops, a drop landing at the end of its generation, a drop earned at 32. The end at 240 and the winner's colour. SELECT's three steps back, and the title's arrow on DUEL afterwards. With the setting at 100, the game ends at 100 and the bar runs its 16 positions |
+| Red v Blue | `tools/check_duel.py` | DUEL on the menu starts it. 1,600 generations from 16 random two-colour boards equal Immigration computed in Python, with both kinds of edge, and the counts on the strip match the board each time. The longest unit. Setup halves, the 10-cell limit, taking back, no placing on the other colour. Three drops, a drop landing at the end of its generation, a drop earned at 32. The end at 240 and the winner's colour. SELECT's three steps back, and the title's arrow on DUEL afterwards. With the setting at 100, the game ends at 100 and the bar runs its 16 positions. The console takes a colour that placed nothing, starts it with one of its four sets, moves its cursor a cell at a time and asks for drops through a whole game |
 | 96 by 80 | `tools/check_life.py` | The patterns behave as named. The start from the title. 664 generations equal Python's, with both kinds of edge: the gun, an R-pentomino, gliders over every corner, cells along every edge, random fields. All units of work end with time on the timer. Pause, the cursor, flipping and painting, fire held still to run, one generation at a time, every pattern as SELECT loads it, the status line's text, the sound |
 | The pictures | `tools/check_picture.py`, `check_fast_picture.py` and `check_duel_picture.py` (`make pictures`) | A test card for each game in Gopher2600. 96 by 80, over two frames: each cell lit on both its lines in its own frame, dark in the other, the cursor one pixel on its cell, and with walls a box round the grid and nothing else changed. 40 by 38: every cell on all four of its lines, and the cursor on its cell. Red v Blue: every cell red on the first line of each pair and blue on the second, the time bar, both cursors |
 | Scenes | `shared/tools/scenes.py` (`make pictures`) | Fourteen approved pictures of one frame each: the title with each line of its menu chosen, the logo alive, three of the 40 by 38 game, three of the 96 by 80 game, and three of Red v Blue |
@@ -293,6 +296,7 @@ Not checked yet:
 - Whether a one-pixel cursor is easy enough to see and to steer across 96 columns with a joystick.
 - Whether 96X80, 40X38 and DUEL are the right names for a menu, whether `G ---` reads as a number of generations, and whether the menu is easy to read.
 - Red v Blue, played by two people. Whether its rules make a good game.
+- Whether the console is any fun to play against. It has only been watched playing itself.
 
 ## 9. Known limits
 
@@ -309,5 +313,9 @@ Not checked yet:
 
 `MANUAL.md` beside this file is the player's guide. `make release` copies the built ROM to `downloads/` at the top of the repository.
 
-1. Four players on paddles.
-2. A bigger board for Red v Blue.
+Decision 38 has the list for version 1.1:
+
+1. A bigger board for Red v Blue, as a setting.
+2. One look and sound across the three games.
+3. Faster sparse patterns on 96 by 80.
+4. A settings screen worked with a paddle, the paddle as a fast cursor, and four players on paddles.

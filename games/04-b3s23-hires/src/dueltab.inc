@@ -19,4 +19,7 @@ DTestBlue
         .byte $00,$00,$80,$80,$00,$00,$00,$00,$00,$01
         .byte $00,$02,$00,$04,$00,$08,$00,$10,$00,$20
         .byte $00,$40,$00,$80,$00,$00,$00,$00,$2A,$00
+; the card's counts in BCD, so that the game takes both colours as placed by players
+DTEST_RED = $32
+DTEST_BLUE = $16
         ENDIF

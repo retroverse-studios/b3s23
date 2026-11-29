@@ -4,13 +4,13 @@ Conway's Game of Life for the Atari 2600, with no processor in the cartridge.
 
 The name is the rule: a cell is born on 3 neighbours and survives on 2 or 3.
 
-**Status, 2026-11-29:** four cartridges, each a step toward one. The newest is where everything is being gathered: a 16K cartridge with 2K of RAM, a title with a menu, Life at 96 by 80, Life at 40 by 38, and Red v Blue for two players. A four-player game is still to come. Before it came the Superchip edition and two plain 4K cartridges. Every cartridge passes its checks. Michael has played the first 4K cartridge in Stella. None has run on a real console.
+**Status, 2026-11-29:** four cartridges, each a step toward one. The newest is where everything is being gathered: a 16K cartridge with 2K of RAM, a title with a menu, Life at 96 by 80, Life at 40 by 38, and Red v Blue for two players or one against the console. Version 1.0 is out. A four-player game is still to come. Before it came the Superchip edition and two plain 4K cartridges. Every cartridge passes its checks. Michael has played the first 4K cartridge in Stella. None has run on a real console.
 
 ## Play it
 
 **The landing page:** <https://retroverse-studios.github.io/b3s23/>. It has the game running in the browser, the ROM, the manual and the source.
 
-- **The ROM:** [`downloads/b3s23-v1.0-rc2.bin`](downloads/b3s23-v1.0-rc2.bin), release candidate 2. A 16K cartridge of type E7, for Stella or a Harmony cartridge.
+- **The ROM:** [`downloads/b3s23-v1.1-rc1.bin`](downloads/b3s23-v1.1-rc1.bin), the newest build, and [`downloads/b3s23-v1.0.bin`](downloads/b3s23-v1.0.bin), version 1.0. A 16K cartridge of type E7, for Stella or a Harmony cartridge.
 - **The manual:** [`games/04-b3s23-hires/MANUAL.md`](games/04-b3s23-hires/MANUAL.md). It also says why the game is called B3/S23.
 - **The plain 4K version:** [`downloads/b3s23-4k-v1.0-rc1.bin`](downloads/b3s23-4k-v1.0-rc1.bin).
 

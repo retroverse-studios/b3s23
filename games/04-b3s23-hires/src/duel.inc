@@ -31,6 +31,10 @@ DEnter
         sta DblueW,x
         dex
         bpl .tc
+        lda #DTEST_RED
+        sta DpopL
+        lda #DTEST_BLUE
+        sta DpopL+1
         ENDIF
         jmp DTail
 
@@ -160,8 +164,11 @@ DNewGame
         sta Ddrops
         sta Ddrops+1
         sta Dflags
+        sta Dai                 ; both colours are the players' until the game starts
         lda #$FF
         sta Drowoff
+        sta DaiTy
+        sta DaiTy+1
         lda #3
         sta Dcx
         lda #12
@@ -222,11 +229,16 @@ DLogic
         lda #DSTART_DROPS
         sta Ddrops
         sta Ddrops+1
-        rts
+        jmp DSeat
 
 .players
         ldx #1
-.player lda SWCHA               ; this player's stick in the high nibble
+.player lda Dai                 ; a colour the console plays has no stick
+        and DDropBit,x
+        beq .mine
+        jsr DThink
+        jmp .next
+.mine   lda SWCHA               ; this player's stick in the high nibble
         cpx #0
         beq .s0
         asl
@@ -354,6 +366,210 @@ DCellAt
         rts
 
 ; ---------------------------------------------------------------------
+; The console as a player.
+;
+; DSeat: the game is starting. A colour with no cells placed is the
+; console's from here to the end of the game, and gets one of four sets of
+; ten cells, somewhere in its own half. The sets are stored for red, whose
+; columns 0 to 7 are bits 0 to 7 of a row's first byte. Blue's columns 8 to
+; 15 are bits 7 to 0 of the second byte, so the same bytes give blue the
+; mirror image.
+        SUBROUTINE
+DSeat
+        lda frame               ; when RESET was pressed is the only chance there is
+        ora #1
+        sta Drng
+        ldx #1
+.who    lda DpopL,x
+        bne .human
+        lda Dai
+        ora DDropBit,x
+        sta Dai
+        txa                     ; which set: 0 to 3
+        clc
+        adc frame
+        and #3
+        asl
+        asl
+        asl
+        sta De                  ; its first byte
+        lda frame               ; its top row: 2 to 9
+        lsr
+        lsr
+        and #7
+        adc #2                  ; C is clear or set: 2 to 10, and 8 rows still fit
+        asl
+        adc DPlaneOwn,x         ; C is clear: the row's offset in this colour's plane
+        cpx #1
+        adc #0                  ; blue's half is the second byte of a row
+        tay
+        lda #8
+        sta Df
+.row    stx Dp
+        ldx De
+        lda DSeeds,x
+        ldx Dp
+        sta DredW,y
+        iny
+        iny
+        inc De
+        dec Df
+        bne .row
+        lda #DSTART_CELLS
+        sta DpopL,x
+.human  dex
+        bpl .who
+        rts
+
+; DThink: X = a colour the console plays, once a frame while the game
+; runs. Every fourth frame it does one small thing. With a place chosen,
+; it moves its cursor a cell nearer, and when it is there asks for a
+; drop. With none, it looks at one empty cell away from the edges, picked
+; at random, and counts the red and blue cells round it. It takes a cell
+; with 2 or 3 neighbours, so that the drop will live, at least one of them
+; its own and at least one the other colour's, so that the drop fights.
+; After DAI_PATIENCE cells with no luck, any cell with 2 or 3 neighbours
+; will do. Uses Dp, Dq, Dt0, Dt1, DtA, DtB, DtX and DtU. Keeps X.
+        SUBROUTINE
+DThink
+        lda Ddrops,x
+        beq .rts                ; nothing to drop
+        txa                     ; red thinks on frames 0, 4, 8... and blue on
+        asl                     ; 2, 6, 10..., so the two never share a frame
+        eor frame
+        and #3
+        bne .rts
+        lda DaiTy,x
+        bmi .seek
+        lda Dcx,x               ; a place is chosen: one step towards it
+        cmp DaiTx,x
+        beq .xok
+        bcc .right
+        dec Dcx,x
+        rts
+.right  inc Dcx,x
+.rts    rts
+.xok    lda Dcy,x
+        cmp DaiTy,x
+        beq .there
+        bcc .down
+        dec Dcy,x
+        rts
+.down   inc Dcy,x
+        rts
+.there  lda Dflags              ; there: drop, at the end of this generation
+        ora DDropBit,x
+        sta Dflags
+        lda #$FF
+        sta DaiTy,x
+        rts
+
+.seek   jsr DRandom             ; a cell with a whole ring round it: columns 1
+        and #15                 ; to 14, rows 1 to 18
+        beq .rts
+        cmp #15
+        beq .rts
+        sta Dp
+        jsr DRandom
+        and #31
+        beq .rts
+        cmp #DROWS-1
+        bcs .rts
+        sta Dq
+        lda Dp
+        sta Dt0
+        lda Dq
+        sta Dt1
+        jsr DCell
+        lda Dred,y
+        ora Dblue,y
+        and DtA
+        bne .bad                ; not empty
+        sta DtB                 ; red cells round it
+        sta DtX                 ; and blue
+        ldy #7
+.ring   sty DtU
+        lda Dp
+        clc
+        adc DRingC,y
+        sta Dt0
+        lda Dq
+        clc
+        adc DRingR,y
+        sta Dt1
+        jsr DCell
+        lda Dred,y
+        and DtA
+        beq .notR
+        inc DtB
+.notR   lda Dblue,y
+        and DtA
+        beq .notB
+        inc DtX
+.notB   ldy DtU
+        dey
+        bpl .ring
+        lda DtB                 ; Dt0 = its own, Dt1 = the other colour's
+        ldy DtX
+        cpx #0
+        beq .mine
+        lda DtX
+        ldy DtB
+.mine   sta Dt0
+        sty Dt1
+        clc
+        adc Dt1
+        cmp #2
+        bcc .bad
+        cmp #4
+        bcs .bad                ; the drop would not live
+        lda DaiTry,x
+        cmp #DAI_PATIENCE
+        bcs .take
+        lda Dt0
+        beq .bad
+        lda Dt1
+        beq .bad
+.take   lda Dp
+        sta DaiTx,x
+        lda Dq
+        sta DaiTy,x
+        lda #0
+        sta DaiTry,x
+        rts
+.bad    inc DaiTry,x
+        rts
+
+; DCell: the cell at column Dt0, row Dt1. Y = its byte's offset in a
+; plane, DtA = its mask. Keeps X.
+DCell   ldy Dt0
+        lda DMask16,y
+        sta DtA
+        lda Dt1
+        asl
+        cpy #8                  ; C = the right half: one byte on
+        adc #0
+        tay
+        rts
+
+; DRandom: the next of 255 numbers in A.
+        SUBROUTINE
+DRandom lda Drng
+        lsr
+        bcc .r
+        eor #$B8
+.r      sta Drng
+        rts
+
+; the eight cells round a cell: columns, then rows
+DRingC  .byte $FF,0,1,$FF,1,$FF,0,1
+DRingR  .byte $FF,$FF,$FF,0,0,1,1,1
+; four sets of ten cells for the console to start with, 8 rows each
+DSeeds  .byte $06,$03,$02,$00,$10,$20,$38,$00   ; an R-pentomino and a glider
+        .byte $02,$08,$73,$00,$00,$1C,$00,$00   ; an acorn and a blinker
+        .byte $06,$03,$02,$00,$60,$30,$20,$00   ; two R-pentominoes
+        .byte $02,$04,$07,$00,$20,$40,$70,$00   ; two gliders, bound for the middle
+
 DHalfBase   .byte 0, 8
 DFireBit    .byte $80, $40
 DDropBit    .byte 1, 2

@@ -2,7 +2,7 @@
 
 Conway's Game of Life for the Atari 2600.
 
-Release candidate 2. For NTSC consoles. One or two players.
+Version 1.1, release candidate 1. For NTSC consoles. One or two players.
 
 ## 1. What this is
 
@@ -14,7 +14,7 @@ This cartridge has three games on its menu:
 
 - **96X80**: Life on a fine grid of 7,680 cells, the way most people have seen it on a computer.
 - **40X38**: Life on a coarser grid of 1,520 big cells, which runs faster and does not flicker.
-- **DUEL**: Red v Blue. Two players, two colours, one board.
+- **DUEL**: Red v Blue. Two colours, one board, for two players or for one against the console.
 
 ## 2. Why it is called B3/S23
 
@@ -106,11 +106,13 @@ The controls are the same as on 96 by 80. The cursor here is a red block the siz
 
 ## 7. Red v Blue
 
-DUEL on the menu. Two players share a board of 16 by 20 cells. Red has the left joystick and blue has the right.
+DUEL on the menu. Two colours share a board of 16 by 20 cells. Red has the left joystick and blue has the right.
 
 Both colours live by the same rule. When a cell is born, it takes the colour that most of its three parents have. So your cells can give birth to more of yours, or be turned to the other side's use.
 
 **Setting up.** Red's cursor stays in the left half of the board and blue's in the right. Fire places a cell of your colour. Fire on one of your own cells takes it back. You may place up to 10. The numbers at the top are red's count, then blue's.
+
+**One player.** Place cells for your own colour and none for the other. When the game starts, the console takes the colour with no cells: it puts down ten of its own and plays against you, with a cursor and drops like yours. Place no cells at all and the console plays both sides, which is worth watching once.
 
 **Running.** RESET starts the game. Now your cursor can go anywhere. Each player has 3 drops: press fire to put a new cell of your colour under your cursor. It lands when the generation in hand ends, and only if the cell is empty. Every 32 generations, a player who still has cells earns another drop, up to 9. Your cursor shows only while you have a drop to use.
 
@@ -181,6 +183,7 @@ In **the browser**, click the picture first:
 - A crowded 96 by 80 grid runs at one generation a second.
 - The three games were built one at a time, and their cursors, sounds and wall markings differ.
 - Red v Blue's rules are new and have not been played much. Its numbers may change.
+- The console is a simple opponent. It does not plan ahead.
 - NTSC only.
 
 ## 13. Credits

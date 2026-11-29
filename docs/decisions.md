@@ -306,8 +306,35 @@ Fire paused a running game. Once paused, fire turned cells on and off, so only t
 
 Red v Blue is not changed: its fire places cells and makes drops, and RESET starts it.
 
+## 38. Version 1.0, and what comes after it
+
+**Status:** Accepted, 2026-11-29. Asked whether the game was done, and told it was once he had played it, Michael said: "Done. Let's continue."
+
+Release candidate 2 is version 1.0, unchanged: `downloads/b3s23-v1.0.bin`. Work goes on towards 1.1, and the page offers the newest build beside 1.0.
+
+He chose what 1.1 is to have, from a list of suggestions:
+
+1. **A computer opponent for Red v Blue.** Decision 39.
+2. **A bigger Red v Blue board**, as a setting.
+3. **One look and sound across the three games.**
+4. **Faster sparse patterns on 96 by 80.**
+5. **Paddles.** "So few paddle games, I feel it is under-explored. Would love some settings to be sliders that the paddle controls, a button to jump between options, sliders to set." So: a settings screen worked with a paddle's dial and button as well as with a joystick, the paddle as a fast cursor, and the four-player game on four paddles.
+
+The order is mine: the opponent first, because it changes what one person can play today.
+
+## 39. The console plays a colour nobody set up
+
+**Status:** Accepted in outline by decision 38. The details are proposals.
+
+- **No menu line and no switch.** In Red v Blue, a colour that has placed no cells when RESET starts the game is played by the console. Put cells down for red only and you play the console. Put none down and the console plays itself. Two players who both place cells get the game as it was.
+- **It starts with ten cells**, one of four sets, somewhere in its own half: an R-pentomino and a glider, an acorn and a blinker, two R-pentominoes, or two gliders aimed at the middle.
+- **It uses its drops the way a player does.** Its cursor moves a cell at a time to a place it has chosen, and the drop lands at the end of the generation.
+- **How it chooses:** it looks at one empty cell, picked at random, every fourth frame. It wants a cell with 2 or 3 neighbours, so that the drop lives, at least one of them its own and at least one the other colour's, so that the drop fights. After 24 cells with no luck it takes any cell with 2 or 3 neighbours.
+- **It is a simple opponent, and meant to be.** It does not look ahead. Console against console, each side makes 4 to 9 drops in a game of 240 generations and either may win.
+
 ## Not yet decided
 
+- How good the console should be at Red v Blue, and whether it should have levels.
 - Whether the page gets an address of its own, as Stella's Evolution has.
 - How big Red v Blue's board should be in the one binary.
 - A second cartridge of early computing and AI ideas, on the same 16K hardware: Michael's idea of 2026-11-29. He named a Mandelbrot set, a Monte Carlo simulation, Bayesian statistics, ELIZA and flocking birds. Nothing is designed. It would be its own project, after this one.

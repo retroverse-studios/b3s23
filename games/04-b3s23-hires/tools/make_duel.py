@@ -29,6 +29,24 @@ RED = 0                         # the planes' offsets in RAM page 2
 BLUE = PLANE + W
 GAME_GENS = 240
 
+# The four sets of ten cells the console starts with when it plays a
+# colour, as src/duel.inc stores them: 8 rows, a bit for each of red's
+# columns 0 to 7. Blue gets the mirror image.
+SEEDS = [[0x06, 0x03, 0x02, 0x00, 0x10, 0x20, 0x38, 0x00],
+         [0x02, 0x08, 0x73, 0x00, 0x00, 0x1C, 0x00, 0x00],
+         [0x06, 0x03, 0x02, 0x00, 0x60, 0x30, 0x20, 0x00],
+         [0x02, 0x04, 0x07, 0x00, 0x20, 0x40, 0x70, 0x00]]
+
+
+def seed_cells(k, top, blue):
+    """Set k with its first row at `top`, as cells on the board."""
+    out = set()
+    for r, byte in enumerate(SEEDS[k]):
+        for c in range(8):
+            if byte >> c & 1:
+                out.add((top + r, 15 - c if blue else c))
+    return out
+
 # The test card: (row, column) per colour. It tests where the two
 # halves meet, the outer edges, and red and blue side by side.
 TEST_RED = {(0, c) for c in range(16)} | {(2, 7), (3, 0), (4, 15), (6, 6), (6, 9),
@@ -104,6 +122,9 @@ def main():
         lines.append(name)
         for k in range(0, len(data), 10):
             lines.append("        .byte " + ",".join(f"${b:02X}" for b in data[k:k + 10]))
+    lines.append("; the card's counts in BCD, so that the game takes both colours as placed by players")
+    lines.append(f"DTEST_RED = ${len(TEST_RED):02d}")
+    lines.append(f"DTEST_BLUE = ${len(TEST_BLUE):02d}")
     lines.append("        ENDIF")
     open(f"{out}/dueltab.inc", "w").write("\n".join(lines) + "\n")
     open(f"{out}/dueltab6.inc", "w").write("\n".join([head.format("dueltab6.inc"), "",

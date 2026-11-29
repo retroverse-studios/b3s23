@@ -16,6 +16,10 @@
 5. The end: 240 generations, then the winner's colour, then RESET.
 6. SELECT is a step back: from a game to an empty board, from an empty
    board to the title, where the menu still points at DUEL.
+7. The menu's setting changes a game's length.
+8. The console plays a colour that has placed no cells: it starts with one
+   of its four sets of ten in its own half, moves its cursor a cell at a
+   time, and uses its drops.
 """
 import os
 import random
@@ -55,9 +59,12 @@ def board_of(m):
 
 
 def poke(run, board):
+    """Put a board straight into RAM, as if two players had placed it: a
+    colour with no cells counted would be taken over by the console."""
     page = run.m.e7pages[2]
     for colour, base in ((R, mt.RED), (B, mt.BLUE)):
         page[base:base + PLANE] = mt.pack({k for k, v in board.items() if v == colour})
+    run.m.ram[a("popL")] = run.m.ram[a("popL") + 1] = 1
 
 
 def immigration(cells, walls):
@@ -307,6 +314,61 @@ want = mf.LIMITS[1]
 say(f"with the menu's setting at {want}, a game ends after {want} generations, and the time bar has run its 16 steps",
     ram(run, "state") == 2 and ram(run, "gen") == want and bars == set(range(16)),
     f"state {ram(run, 'state')}, gen {ram(run, 'gen')}, bar steps {sorted(bars)}")
+
+# 8. the console as a player
+def seat(run):
+    """Which of the console's sets a colour was given, as (set, top row), or None."""
+    red, blue = mt.planes(run.m.e7pages[2])
+    out = {}
+    for name, cells, is_blue in (("red", red, False), ("blue", blue, True)):
+        out[name] = next(((k, top) for k in range(len(mt.SEEDS)) for top in range(ROWS - 7)
+                          if cells == mt.seed_cells(k, top, is_blue)), None)
+    return out
+
+
+run = fresh()
+run.frame(fire=True)                        # red places one cell
+frames(run, 3)
+mine = {k for k, v in board_of(run.m).items() if v == R}
+run.frame(reset=True)
+run.frame()
+got = seat(run)
+blue = {k for k, v in board_of(run.m).items() if v == B}
+say("red places a cell and blue none: at RESET the console takes blue, with one of its sets of ten in blue's half",
+    ram(run, "ai") == 2 and got["blue"] is not None and len(blue) == 10 and all(c >= 8 for _, c in blue)
+    and {k for k, v in board_of(run.m).items() if v == R} == mine,
+    f"ai {ram(run, 'ai')}, blue's set and row {got['blue']}, {len(blue)} cells")
+units = Units(run)
+asked, jumps, last = 0, 0, (ram(run, "cx", 1), ram(run, "cy", 1))
+f0 = run.frames
+while ram(run, "state") == 1 and run.frames - f0 < 4000:
+    before = ram(run, "flags")
+    run.frame()
+    asked += (ram(run, "flags") & 2) > (before & 2)
+    now = (ram(run, "cx", 1), ram(run, "cy", 1))
+    jumps += abs(now[0] - last[0]) + abs(now[1] - last[1]) > 1
+    last = now
+fpg = (run.frames - f0) / max(1, len(units.done))
+say(f"through a whole game the console asks for {asked} drops, and its cursor never moves more than a cell a frame",
+    ram(run, "state") == 2 and asked >= 3 and jumps == 0, f"{asked} drops, {jumps} jumps")
+say(f"its thinking fits: the longest engine unit is still inside its limit, and a generation takes {fpg:.1f} frames",
+    units.longest <= limit and fpg < 12.5 and not run.m.timer_overruns, f"{units.longest} cycles")
+run.frame(reset=True)
+frames(run, 2)
+say("a new game gives both colours back to the players", ram(run, "ai") == 0 and ram(run, "state") == 0)
+
+run = fresh()
+run.frame(reset=True)
+run.frame()
+got = seat(run)
+say("neither places a cell: the console plays both, each from a set of its own",
+    ram(run, "ai") == 3 and got["red"] is not None and got["blue"] is not None, f"{got}")
+run = fresh()
+run.frame(fire=True, fire1=True)
+frames(run, 3)
+run.frame(reset=True)
+run.frame()
+say("both place a cell: the console plays neither", ram(run, "ai") == 0 and len(board_of(run.m)) == 2)
 
 print(f"check_duel: {'all pass' if not fails else str(fails) + ' FAILED'}")
 sys.exit(1 if fails else 0)

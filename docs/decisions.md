@@ -444,6 +444,20 @@ What is not as I told Michael before building it:
 
 Open: whether the colours read well on a television, and whether the rules are fun to play with or only to watch.
 
+## 47. The rule changes as the game runs, and the colour can count generations
+
+**Status:** Accepted, 2026-11-30. Michael asked whether the rule could change mid-game. I proposed the second joystick, and he asked for it as a setting that can be turned off, and for a colour setting: "either show the rule type or show the generations, say changes ever 100, 500 or 1000 generations". He added the flip: after the colours, "we fix the pieces black and make the background look coloured", to double the colours. He said "go". It is built and checked by machine, and nobody has played it.
+
+- **SWAP, a fifth slider: ON or `--`.** With it ON, the second joystick's left and right step through the rules in the 40 by 38 game, running or paused. It starts ON, so the feature is found. The first joystick has no spare direction or button, and the second does nothing in that game otherwise.
+- **A change waits for the generation under way.** The engine picks its rule as a generation starts and keeps it to the end, so every generation is one rule's. The colour changes at once. While a change is pending, an engine unit gets the longer of the two rules' time, so changing from a slow rule to Life mid-generation cannot overrun a frame. That took the last 2 bytes of slice 3.
+- **HUE, a sixth slider: by the rule, 100, 500 or 1,000.** At a number, the cells step through eight colours, one step for each 100, 500 or 1,000 generations. None of the eight is blue, so the blue cursor shows on all of them. The step is worked out from the generation count, so it costs nothing in the engine, only a few dozen cycles once a frame.
+- **Michael's flip, on 40 by 38.** Steps 8 to 15 make the cells black and the background the colour: sixteen steps in all. The background is written on the line above the grid, before the beam reaches the picture, and set back to black after it. One write each, in time the kernel had spare.
+- **No flip on 96 by 80.** That game lights each cell every other frame. On black, a live cell is colour half the time, and reads. On a colour, it would be black half the time, half as dark as a live cell should be. So 96 by 80 takes the eight colours on black and starts again.
+- **The settings screen has seven rows**, and needed more time before its picture to work them all out: its picture starts at line 26 where it started at 22. The last four blank lines at its foot paid for that.
+- **The colour code is in slice 4**, called from the frame. Slice 4 has 12 bytes left, slice 2 27, slice 0 36.
+
+Open: whether eight colours read well on a television, and whether the black-on-colour half looks good or only clever.
+
 ## Not yet decided
 
 - How good the console should be at Red v Blue, and whether it should have levels.

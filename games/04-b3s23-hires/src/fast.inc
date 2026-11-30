@@ -57,6 +57,8 @@ FEnter
         sta inPrev
         lda #$F0                ; nor a stick
         sta stPrev
+        lda #$0C                ; nor the second
+        sta stPrev2
         ldx from                ; the menu's line: the one just left
         lda FFromLine,x
         sta game
@@ -77,6 +79,9 @@ FMain
         FRAME_START_T FVBLANK_TIM   ; lines 0-2, then the picture-off timer
         inc frame
         jsr FLogic
+        ldx #4                  ; the cells' colour and the grid's background,
+        ldy #$FE                ; in slice 4
+        jsr FarCall
 
         ldx #$FF                ; where the cursor shows: in edit mode,
         ldy #$FF                ; 24 frames in 32
@@ -122,10 +127,7 @@ FMain
         dex
         dex
         bpl .blank
-        lda frame               ; and the logo changes hue
-        and #$F0
-        ora #$0A
-        bne .col                ; always
+        bvs .prep               ; always: V is still the logo's
 .count  lda gen+2
         ldx #0
         jsr T48Bcd
@@ -135,15 +137,7 @@ FMain
         lda gen
         ldx #8
         jsr T48Bcd
-        lda SWCHB               ; colour or black and white
-        and #$08
-        beq .bw
-        ldx optR                ; each rule its own colour
-        lda FRuleCol,x
-        .byte $2C               ; bit abs: skips the next lda
-.bw     lda #FCELL_BW
-.col    sta pfCol
-        jsr T48Prep
+.prep   jsr T48Prep
         sta HMCLR               ; long after the HMOVE
         ldx #FSTRIP_COL         ; the strip's colour: while paused, the cursor's
         lda state
@@ -156,6 +150,8 @@ FMain
         jsr Text48              ; 11: lines 52-63
         jsr FGrid               ; lines 64-218, returns early in 219
 FOver   OVERSCAN_START_T FOVERSCAN_TIM  ; line 219
+        lda #0                  ; the background black again, for the strip
+        sta COLUBK
 
         lda sndVol
         sta AUDV0
@@ -404,7 +400,29 @@ FLoadIt sta pattern             ; A = the pattern to load
         rts
 
         ; ---- the game
-.game   lda tr
+.game   lda optS                ; the second joystick: left and right change
+        beq .noSwap             ; the rule, if the settings say so
+        lda SWCHA
+        eor #$FF
+        and #$0C                ; 3 right, 2 left
+        tay
+        eor stPrev2
+        sty stPrev2
+        and stPrev2             ; pushed this frame
+        beq .noSwap
+        ldx optR
+        and #$08
+        beq .left
+        inx                     ; right: the next rule, and round
+        cpx #FRULES
+        bcc .rule
+        ldx #0
+        beq .rule
+.left   dex                     ; left: the one before, and round
+        bpl .rule
+        ldx #FRULES-1
+.rule   stx optR
+.noSwap lda tr
         and #$02                ; SELECT: the next pattern, then the title
         beq .noSel
         lda #8                  ; the sound of a new pattern, as on 96 by 80
@@ -550,6 +568,8 @@ FCellAddr
         rts
 
 ; FPos: PosObject from pos.inc again, for this slice. A = x, X = object.
+; On a multiple of 8, so that its loop never crosses a page.
+        ALIGN 8
         SUBROUTINE
 FPos
         sec
@@ -572,14 +592,6 @@ FPos
 
         include "fast2.inc"
 
-; the cells' colour by the settings' RULE: Life, Maze, Walled Cities,
-; Coral, Day and Night, Seeds
-FRuleCol .byte FCELL_COL,$1C,$FA,$4C,$6C,$AC
-        IF * - FRuleCol != FRULES
-            ECHO "FRuleCol and FRULES disagree"
-            ERR
-        ENDIF
-
 Slice2End
         ECHO "slice 2 bytes free:", [$F7FD - Slice2End]d
         ORG $17FD
@@ -599,7 +611,8 @@ FWork
         cpy #$FF                ; the four-colour game, for its counts
         bne .fast
         jmp QStep
-.fast   jsr FRuleNow            ; a rule other than Life needs longer units
+.fast   jsr FRuleNow            ; a rule other than Life needs longer units,
+        ora frule               ; now or for the generation under way
         beq .lim
         tya
         clc
@@ -652,7 +665,10 @@ Slice3End
 ; FLoad: whichever step the state asks for. FarCall comes in here.
         SUBROUTINE
 FLoad
-        lda state
+        cpy #$FE                ; the colours, from the frame
+        bne .load
+        jmp FHue
+.load   lda state
         cmp #ST_LOAD1
         bne FLoadFill
         lda #$FF
@@ -738,6 +754,52 @@ FLoadFill
 
 ; The settings screen shares this slice. It is a program of its own.
         include "setup.inc"
+
+; FHue: pfCol, the cells' colour, and bgCol, the grid's background. The
+; logo changes hue. In black and white the cells are white. Otherwise they
+; are the rule's colour, or by the settings' HUE they step through FHues
+; every 100, 500 or 1,000 generations: eight colours on black, then black
+; cells on the same eight.
+        SUBROUTINE
+FHue
+        lda #0
+        sta bgCol
+        bit flags
+        bvc .game
+        lda frame               ; the logo
+        and #$F0
+        ora #$0A
+        bne .cells              ; always
+.game   lda SWCHB
+        and #$08
+        bne .colour
+        lda #FCELL_BW
+        bne .cells              ; always
+.colour ldx optH
+        bne .gens
+        ldx optR
+        lda FRuleCol,x
+        bne .cells              ; always
+.gens   HUE_STEP s0
+        cmp #8                  ; the second eight: black cells on a colour
+        and #7
+        tax
+        lda FHues,x
+        bcc .cells
+        sta bgCol
+        lda #0
+.cells  sta pfCol
+        rts
+
+; the cells' colour by the settings' RULE: Life, Maze, Walled Cities,
+; Coral, Day and Night, Seeds
+FRuleCol .byte FCELL_COL,$1C,$FA,$4C,$6C,$AC
+        IF * - FRuleCol != FRULES
+            ECHO "FRuleCol and FRULES disagree"
+            ERR
+        ENDIF
+FHues   HUES
+
 
 Slice4End
         ECHO "slice 4 bytes free:", [$F7FD - Slice4End]d

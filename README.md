@@ -4,13 +4,13 @@ Conway's Game of Life for the Atari 2600, with no processor in the cartridge.
 
 The name is the rule: a cell is born on 3 neighbours and survives on 2 or 3.
 
-**Status, 2026-11-30:** four cartridges, each a step toward one. The newest is where everything is being gathered: a 16K cartridge with 2K of RAM, a title with a menu, Life at 96 by 80, Life at 40 by 38, Red v Blue for two players or one against the console, and a four-colour game for one or two with the console playing the rest. Version 1.0 is out. The four-colour game and five rules besides Life for the 40 by 38 game are in the newest build. Four people on paddles is still to come. Before it came the Superchip edition and two plain 4K cartridges. Every cartridge passes its checks. Michael has played the first 4K cartridge in Stella. None has run on a real console.
+**Status, 2026-11-30:** four cartridges, each a step toward one. The newest is where everything is being gathered: a 16K cartridge with 2K of RAM, a title with a menu, Life at 96 by 80, Life at 40 by 38, Red v Blue for two players or one against the console, and a four-colour game for one or two with the console playing the rest. Version 1.0 is out. The four-colour game, five rules besides Life for the 40 by 38 game, a second joystick that changes the rule as it runs, and colours that count the generations are in the newest build. Four people on paddles is still to come. Before it came the Superchip edition and two plain 4K cartridges. Every cartridge passes its checks. Michael has played the first 4K cartridge in Stella. None has run on a real console.
 
 ## Play it
 
 **The landing page:** <https://b3s23.retroverse.studio/>. It has the game running in the browser, the ROM, the manual and the source.
 
-- **The ROM:** [`downloads/b3s23-v1.1-rc5.bin`](downloads/b3s23-v1.1-rc5.bin), the newest build, and [`downloads/b3s23-v1.0.bin`](downloads/b3s23-v1.0.bin), version 1.0. A 16K cartridge of type E7, for Stella or a Harmony cartridge.
+- **The ROM:** [`downloads/b3s23-v1.1-rc6.bin`](downloads/b3s23-v1.1-rc6.bin), the newest build, and [`downloads/b3s23-v1.0.bin`](downloads/b3s23-v1.0.bin), version 1.0. A 16K cartridge of type E7, for Stella or a Harmony cartridge.
 - **The manual:** [`games/04-b3s23-hires/MANUAL.md`](games/04-b3s23-hires/MANUAL.md). It also says why the game is called B3/S23.
 - **The plain 4K version:** [`downloads/b3s23-4k-v1.0-rc1.bin`](downloads/b3s23-4k-v1.0-rc1.bin).
 
@@ -24,7 +24,7 @@ To see the landing page on your own computer, run `python3 -m http.server` in th
 
 The newest cartridge: its title, and its 96 by 80 game with two frames laid over each other. `make look` in `games/04-b3s23-hires` draws the second.
 
-- **The one binary**, in `games/04-b3s23-hires`. It starts on a title whose logo is made of live cells, and comes alive if left alone. The joystick moves up and down a menu of games, and fire starts one. The menu's last line opens a screen of sliders, worked with the joystick or with a paddle's dial: how long a game runs, the cells and drops of the two colour games, and the 40 by 38 game's rule.
+- **The one binary**, in `games/04-b3s23-hires`. It starts on a title whose logo is made of live cells, and comes alive if left alone. The joystick moves up and down a menu of games, and fire starts one. The menu's last line opens a screen of sliders, worked with the joystick or with a paddle's dial: how long a game runs, the cells and drops of the two colour games, the 40 by 38 game's rule and whether a second joystick may change it, and whether the cells' colour shows the rule or the generations.
   - **96 by 80 cells**, 7,680 of them, drawn the way CommaVid's Video Life drew them in 1981, with flicker. A one-pixel cursor, nine patterns, a status line with the pattern's name and the generation count, walls or wrapping edges, a note for each generation. The glider gun runs at 6 generations a second, a single glider at 12, a full random field at 1.
   - **40 by 38 cells** across the whole screen, with no flicker, at 6.2 generations a second. Nine patterns, the Gosper glider gun among them. The settings can switch it to one of five other rules, Maze, Walled Cities, Coral, Day & Night and Seeds, which run at about 3 generations a second in a colour each. Nobody has played them yet.
   - **Red v Blue**, the DUEL line: the two-player game below, moved in as it is.

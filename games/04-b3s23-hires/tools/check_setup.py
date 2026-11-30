@@ -59,7 +59,7 @@ def push(run, **inputs):
 
 
 def settings(run):
-    return [z(run, "opt"), z(run, "optC"), z(run, "optD"), z(run, "optR")]
+    return [z(run, name) for name in ("opt", "optC", "optD", "optR", "optS", "optH")]
 
 
 def to_menu_line(run, line, **keep):
@@ -98,10 +98,11 @@ print(f"check_setup: {sys.argv[1]}")
 
 # 1. opening it
 run = open_setup()
-say("SETUP on the menu opens the settings, with no limit, 10 cells, 3 drops and Life, and the first row lit",
+say("SETUP on the menu opens the settings, with no limit, 10 cells, 3 drops, Life, SWAP on and HUE by rule, "
+    "and the first row lit",
     z(run, "slice") == SETUP and settings(run) == ms.DEFAULTS and z(run, "sLit") == 0,
     f"slice {z(run, 'slice')}, settings {settings(run)}")
-say("its rows read GEN---, CELL10, DROP 3, LIFE and DONE", rows(run) == want_rows(ms.DEFAULTS), f"{rows(run)}")
+say("its rows read GEN---, CELL10, DROP 3, LIFE, SWAPON, HUE--- and DONE", rows(run) == want_rows(ms.DEFAULTS), f"{rows(run)}")
 
 # 2 and 3. a joystick
 seen = []
@@ -209,7 +210,7 @@ run = open_setup(paddles=pad(100))          # an emulator that answers as a padd
 for stick in ("R", "R", "D", "L"):
     push(run, stick=stick, paddles=pad(100))
 say("a count that never changes is not a paddle: right still means one more",
-    z(run, "sSeen") == 0 and settings(run) == [2, 2, 3, 0] and z(run, "sLit") == 1, f"{settings(run)}, row {z(run, 'sLit')}")
+    z(run, "sSeen") == 0 and settings(run) == [2, 2, 3, 0, 1, 0] and z(run, "sLit") == 1, f"{settings(run)}, row {z(run, 'sLit')}")
 
 # 5. a joystick is never taken for a paddle
 run = open_setup()
@@ -242,7 +243,7 @@ def d(name, k=0):
 
 
 cells_at, drops = 0, 1
-run = play([0, cells_at, drops, 0], DUEL_LINE)
+run = play([0, cells_at, drops, 0, 1, 0], DUEL_LINE)
 for _ in range(12):                         # red tries 12 cells down a column
     frames(run, 1, fire=True)
     frames(run, 1)
@@ -259,7 +260,7 @@ say(f"Red v Blue with CELL at {want_cells} and DROP at {drops}: a player places 
     and run.m.ram[d("drops")] == drops and run.m.ram[d("drops", 1)] == drops,
     f"{len(red)} cells, {run.m.ram[d('drops')]} drops")
 gens_at = 1
-run = play([gens_at, 3, 3, 0], DUEL_LINE)
+run = play([gens_at, 3, 3, 0, 1, 0], DUEL_LINE)
 frames(run, 1, fire=True, fire1=True)
 frames(run, 2)
 frames(run, 1, reset=True)

@@ -1,10 +1,12 @@
 ; setup.inc: the settings screen, a fourth program, in the spare room of
-; slice 4. Four sliders and DONE:
+; slice 4. Six sliders and DONE:
 ;
 ;   GEN    how many generations a game runs: opt
 ;   CELL   Red v Blue: the cells each player may place: optC
 ;   DROP   Red v Blue: the drops each player starts with: optD
 ;   RULE   the 40 by 38 game's rule, shown by its name: optR
+;   SWAP   whether the second joystick changes the rule in that game: optS
+;   HUE    the Life games' colour, by the rule or by the generations: optH
 ;
 ; A row is a strip of six characters, the slider's name and its value, and
 ; under it a bar as long as the value. The lit row is brighter.
@@ -36,15 +38,15 @@
 ; scanlines from the end of vertical blank to the start of overscan.
 ;
 ;   lines 0-2      VSYNC
-;   3-21           picture off: the controls
-;   22-231         the picture, 210 lines: 1, 14 that ask, five rows of 26, then 65 that ask
+;   3-25           picture off: the controls
+;   26-231         the picture, 206 lines: 1, 14 that ask, seven rows of 26, then 9 that ask
 ;   232-261        picture off, and the paddles' lines held at ground
 
-SVBLANK_TIM     = 22            ; expires in line 21
+SVBLANK_TIM     = 26            ; expires early in line 25: six sliders to show, and a paddle to read
 SOVERSCAN_TIM   = 35            ; expires in line 261
 STOP            = 14            ; scanlines above the first row
 SGAP            = 5             ; and after each row's bar
-SBOTTOM         = 210-1-STOP-SROWS*26   ; the first line of the picture asks nothing
+SBOTTOM         = 206-1-STOP-SROWS*26   ; the first line of the picture asks nothing
 SLIT            = $0E           ; the lit row's colour
 SDIM            = $06           ; and the others'
 
@@ -77,7 +79,7 @@ SMain
         jsr SLogic
         lda #0
         sta sPadHi
-        VBLANK_END              ; line 22: the picture on, and the paddles let go
+        VBLANK_END              ; line 26: the picture on, and the paddles let go
 
         ldx #STOP
         jsr SPolls
@@ -346,11 +348,14 @@ SStripEnd
         .byte $30,$30,$30,$30,$FC   ; 25: T   ### .#. .#. .#. .#.
         .byte $CC,$CC,$FC,$CC,$CC   ; 26: H   #.# #.# ### #.# #.#
         .byte $FC,$C0,$30,$0C,$FC   ; 27: Z   ### ..# .#. #.. ###
+        .byte $FC,$CC,$CC,$CC,$CC   ; 28: U   #.# #.# #.# #.# ###
+        .byte $CC,$FC,$CC,$CC,$CC   ; 29: W   #.# #.# #.# ### #.#
+        .byte $CC,$CC,$F0,$CC,$CC   ; 30: K   #.# #.# ##. #.# #.#
 SFontEndX
         SAME_PAGE SFont, SFontEndX-1
 
         include "setuptab.inc"
-        IF SROWS != 5
-            ECHO "the settings' RAM in main.asm is for five rows"
+        IF SROWS != 7
+            ECHO "the settings' RAM in main.asm is for seven rows"
             ERR
         ENDIF

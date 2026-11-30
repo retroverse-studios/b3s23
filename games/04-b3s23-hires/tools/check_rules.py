@@ -13,7 +13,13 @@
 4. The cells take the rule's colour.
 5. The title's logo runs by Life whatever the rule.
 6. RULE chosen on the settings screen is the rule the game runs by.
-7. Every frame is 262 lines, with no stray write and no work past a timer.
+7. SWAP: the second joystick steps the rule, paused or running, and a
+   change takes over at the next generation, so every generation is one
+   rule's. With SWAP off, or on the title, it does nothing.
+8. HUE: the cells' colour, and on 40 by 38 the background's, at every
+   step of 100, 500 and 1,000 generations, in both Life games. The
+   background is written at the top of the grid and cleared after it.
+9. Every frame is 262 lines, with no stray write and no work past a timer.
 """
 import os
 import sys
@@ -94,6 +100,7 @@ class Units:
         self.longest = 0
         self.start = None
         self.done = []
+        self.rules = []         # the rule each generation ran by
         self.seen = gencount(self.m)
         inner = self.m.step
 
@@ -107,6 +114,7 @@ class Units:
                 if gencount(self.m) != self.seen:
                     self.seen = gencount(self.m)
                     self.done.append(cells_of(self.m))
+                    self.rules.append(self.m.ram[addr("loC")])     # frule
         self.m.step = timed
 
 
@@ -205,7 +213,7 @@ for r in range(len(RULES)):
     run = fresh(r)
     frames(run, 2)
     cols.append(ram(run, "pfCol"))
-table = [rom[(sym["FRuleCol"] & 0x7FF) + 0x1000 + r] for r in range(len(RULES))]
+table = [rom[(sym["FRuleCol"] & 0x7FF) + 0x2000 + r] for r in range(len(RULES))]     # in slice 4
 say("the cells take each rule's own colour, Life's as before",
     cols == table and cols[0] == sym["FCELL_COL"] and len(set(cols)) == len(cols), f"{[hex(c) for c in cols]}")
 
@@ -240,8 +248,8 @@ for _ in range(ms.RULE):
 maze = NAMES.index("MAZE")
 for _ in range(maze):
     push(run, stick="R")
-push(run, fire=True)                        # on to DONE
-push(run, fire=True)                        # and back to the title
+for _ in range(ms.ROWS - ms.RULE):          # fire on to DONE, and from there back to the title
+    push(run, fire=True)
 frames(run, 3)
 for _ in range((mf.GAMES.index("40X38") - mf.GAMES.index("SETUP")) % mf.LINES):
     push(run, stick="D")
@@ -259,7 +267,123 @@ for _ in range(10):
 say("MAZE chosen on the settings screen: the 40 by 38 game runs by Maze",
     ram(run, "optR") == maze and units.done[9] == want, f"optR {ram(run, 'optR')}")
 
-# 7. the frames
+# 7. SWAP
+run = fresh(0)
+to_pattern(run, names.index("r-pentomino"))
+before = cells_of(run.m)
+got = []
+for stick in ("R", "R", "L", "L", "L"):
+    frames(run, 2, stick1=stick)
+    frames(run, 2)
+    got.append(ram(run, "optR"))
+say("paused, the second joystick steps the rule right and left, round at both ends, and the grid is kept",
+    got == [1, 2, 1, 0, len(RULES) - 1] and cells_of(run.m) == before and ram(run, "pfCol") == table[len(RULES) - 1],
+    f"{got}")
+run = fresh(0)
+to_pattern(run, names.index(mf.SOUP))
+cells = cells_of(run.m)
+units = Units(run)
+run.frame(reset=True)
+presses = 0
+PUSH = {0: "R", 20: "L", 23: "R"}           # every 40 frames a step right, and between them a step
+for f in range(1000):                       # left and back, wherever the engine is
+    if f % 40 in PUSH:
+        frames(run, 1, stick1=PUSH[f % 40])
+        presses += 1
+    else:
+        frames(run, 1)
+used, mism = set(), []
+for i, got in enumerate(units.done):
+    cells = step(cells, False, RULES[units.rules[i]])
+    used.add(units.rules[i])
+    if got != cells:
+        mism.append(f"generation {i + 1}, by {NAMES[units.rules[i]]}")
+        break
+say(f"running, {presses} pushes over {len(units.done)} generations: each generation is one rule's, as the reference has it, "
+    f"and {len(used)} of the {len(RULES)} rules ran", not mism and len(units.done) > 40 and len(used) == len(RULES),
+    "; ".join(mism))
+say("and no unit ran past its timer, whichever way the rule changed", not run.m.timer_overruns,
+    f"{run.m.timer_overruns[:2]}")
+run = fresh(0)
+run.m.ram[addr("optS")] = 0
+frames(run, 2, stick1="R")
+frames(run, 2)
+say("with SWAP off the second joystick leaves the rule alone", ram(run, "optR") == 0)
+run = Run(rom, sym)
+runs.append(run)
+frames(run, 3)
+frames(run, 2, stick1="R")
+frames(run, 2)
+say("on the title it leaves the rule alone too", ram(run, "optR") == 0)
+
+# 8. HUE
+HUES = [0xCA, 0x1C, 0xEA, 0x3A, 0x4A, 0x5A, 0x6A, 0xAC]
+EVERY = [None, 100, 500, 1000]
+GENS = [0, 99, 100, 499, 500, 999, 1000, 1500, 2345, 3999, 5000, 6789, 7999, 9999]
+
+
+def set_gen(run, g):
+    d = f"{g:06d}"
+    for k in range(3):
+        run.m.ram[addr("gen") + k] = int(d[4 - 2 * k:6 - 2 * k], 16)
+
+
+hues = Run(rom, sym)
+runs.append(hues)
+frames(hues, 3)
+hues.m.ram[addr("optR")] = 0
+hues.frame(select=True)
+frames(hues, 2)
+hues.frame(reset=True)
+frames(hues, 3)
+bad = []
+for h in (1, 2, 3):
+    hues.m.ram[addr("optH")] = h
+    for g in GENS:
+        set_gen(hues, g)
+        frames(hues, 1)
+        k = (g // EVERY[h]) % 16
+        want = (HUES[k], 0) if k < 8 else (0, HUES[k - 8])
+        got = (ram(hues, "pfCol"), ram(hues, "bgCol"))
+        if got != want:
+            bad.append(f"HUE {EVERY[h]} at {g}: {got}, want {want}")
+say("40 by 38: at every step of HUE 100, 500 and 1,000, eight colours on black, then black on eight colours",
+    not bad, "; ".join(bad[:3]))
+hues.m.ram[addr("optH")] = 1
+set_gen(hues, 1234)
+frames(hues, 1, bw=True)
+say("in black and white the cells are white on black whatever HUE says",
+    (ram(hues, "pfCol"), ram(hues, "bgCol")) == (sym["FCELL_BW"], 0))
+set_gen(hues, 900)
+frames(hues, 1)
+hues.m.writes.clear()
+hues.m.logging = True
+frames(hues, 1)
+hues.m.logging = False
+top = hues.m.vsync_lines[-2]
+bk = [(line - top, landing, v) for line, landing, reg, v, pc in hues.m.writes if reg == 0x09]
+say(f"with black cells on a colour, the background is that colour from line 65, at cycle {bk[0][1] if bk else '?'}, "
+    "to the end of the picture, and black again for the strip",
+    len(bk) == 2 and bk[0][0] == 65 and bk[0][1] <= 22 and bk[0][2] == HUES[1] and bk[1][0] >= 219 and bk[1][2] == 0,
+    f"{bk}")
+hi = Run(rom, sym)
+runs.append(hi)
+frames(hi, 3)
+hi.frame(reset=True)                    # the menu's first line: 96 by 80
+frames(hi, 12)
+bad = []
+for h in (1, 2, 3):
+    hi.m.ram[addr("optH")] = h
+    for g in GENS:
+        set_gen(hi, g)
+        frames(hi, 1)
+        k = (g // EVERY[h]) % 8
+        if ram(hi, "cCol") != HUES[k]:
+            bad.append(f"HUE {EVERY[h]} at {g}: ${ram(hi, 'cCol'):02X}, want ${HUES[k]:02X}")
+say("96 by 80: at every step the cells take the next of the eight colours, with no black cells",
+    ram(hi, "slice") == 0 and not bad, "; ".join(bad[:3]))
+
+# 9. the frames
 say(f"every frame of all this was 262 lines: {sorted(lines_seen)}", lines_seen == {262})
 say("no read of a write port, no stray write, no work past a timer",
     not any(r.m.bad_reads or r.m.bad_writes or r.m.timer_overruns for r in runs))

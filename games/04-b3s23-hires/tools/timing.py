@@ -74,7 +74,7 @@ KERNELS = {
     "the title: the logo": ("FLogo1", "FLogoDone", GRID40, 2),
     "the title: after the logo": ("FLogoDone", "FLogoEnd", {"PF0": EARLY, "PF1": [(1, 27)], "PF2": [(1, 37)]}, 2),
     "40 by 38: grid setup": ("FGrid", "FGridS1", {
-        "WSYNC": ANY, "COLUP0": ANY, "NUSIZ0": ANY, "COLUPF": ANY,
+        "WSYNC": ANY, "COLUP0": ANY, "NUSIZ0": ANY, "COLUPF": ANY, "COLUBK": EARLY,
         "PF0": EARLY, "PF1": EARLY, "PF2": EARLY}, 2),
     "40 by 38: the grid": ("FGridS1", "FGridBottom", GRID40, 2),
     "40 by 38: grid bottom": ("FGridBottom", "FGridEnd", {
@@ -91,7 +91,7 @@ KERNELS = {
 
 ROM_SIZE = 16384
 KERNEL_BANK = None              # each kernel says where it is
-VBLANK_LINES = [(48, 221), (52, 219), (52, 227), (22, 232)]     # 96 by 80, the title and 40 by 38, Red v Blue, the settings
+VBLANK_LINES = [(48, 221), (52, 219), (52, 227), (26, 232)]     # 96 by 80, the title and 40 by 38, Red v Blue, the settings
 STACK_RESERVED = 12             # six calls deep: the loader plotting a cell
 
 SELECT = [(1, {"select": True}), (3, {})]

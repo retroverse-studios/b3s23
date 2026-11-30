@@ -165,8 +165,8 @@ def main():
                              "autostart=1&keys=down,down,down,down,fire,right,right,down,left"))
         bands = text_rows(setup)
         lit = [k for k, b in enumerate(bands) if b[2] > 190]
-        say("the settings screen opens and takes the arrow keys as a joystick: five rows of words, the second lit",
-            len(bands) == 5 and lit == [1], f"{len(bands)} rows, lit {lit}, brightness {[b[2] for b in bands]}")
+        say("the settings screen opens and takes the arrow keys as a joystick: seven rows of words, the second lit",
+            len(bands) == 7 and lit == [1], f"{len(bands)} rows, lit {lit}, brightness {[b[2] for b in bands]}")
     finally:
         server.shutdown()
     print(f"check_page: {'all pass' if not fails else str(fails) + ' FAILED'}. Screenshots are in {args.out}")

@@ -2,7 +2,7 @@
 
 Conway's Game of Life for the Atari 2600.
 
-Version 1.1, release candidate 5. For NTSC consoles. One or two players.
+Version 1.1, release candidate 6. For NTSC consoles. One or two players.
 
 ## 1. What this is
 
@@ -36,7 +36,7 @@ That is the whole game. Change either number and you get a different world, and 
 - **Or the Stella emulator**, on any computer. If the screen shows a solid block where a grid should be, set the type to E7 in Stella's Game Properties.
 - **Or a web browser.** The project's page plays it with nothing to install.
 
-Joysticks: one for Life, two for Red v Blue, one or two for QUAD.
+Joysticks: one for Life, two for Red v Blue, one or two for QUAD. A second joystick also changes the rule in the 40 by 38 game.
 
 The cartridge is 16K with 2K of memory of its own. It has no processor inside it. Everything is worked out by the console's own 6507.
 
@@ -104,7 +104,7 @@ The controls are the same as on 96 by 80. The cursor here is a blue block the si
 
 **The patterns**, in order: acorn, R-pentomino, glider gun, three spaceships, pulsar, pentadecathlon, diehard, soup, blank. Then SELECT goes back to the title.
 
-**Other rules.** Set RULE on the settings screen to anything but LIFE and this game runs by that rule instead, at about 3 generations a second, with cells of another colour. Section 10 has them.
+**Other rules.** Set RULE on the settings screen to anything but LIFE and this game runs by that rule instead, at about 3 generations a second, with cells of another colour. A second joystick changes the rule while you play. Section 10 has them.
 
 ## 7. Red v Blue
 
@@ -159,7 +159,7 @@ This game runs at about 3 generations a second, half the speed of Red v Blue, so
 
 ## 9. The settings
 
-SETUP, the last line of the menu, opens a screen of four sliders. Each is a row: its name, its value, and a bar that grows with the value. The lit row is the one you are changing.
+SETUP, the last line of the menu, opens a screen of six sliders. Each is a row: its name, its value, and a bar that grows with the value. The lit row is the one you are changing.
 
 | Slider | What it sets | Values |
 |---|---|---|
@@ -167,6 +167,8 @@ SETUP, the last line of the menu, opens a screen of four sliders. Each is a row:
 | CELL | Red v Blue and QUAD: the cells each colour may place | 5, 6, 8, 10, 12, 15, 20 |
 | DROP | Red v Blue and QUAD: the drops each colour starts with | 0 to 9 |
 | RULE | The 40 by 38 game's rule. The row shows the rule's name and nothing else | LIFE, MAZE, CITIES, CORAL, NIGHT, SEEDS. Section 10 has them |
+| SWAP | Whether the second joystick changes the rule in the 40 by 38 game | `--` for no, ON |
+| HUE | The colour of the two Life games: by the rule, or a new colour every so many generations | `---` for by the rule, 100, 500, 1K for 1,000 |
 
 With GEN at a number, a Life game pauses when it gets there, and RESET runs it on. Red v Blue and QUAD end there. With no limit, Life runs until you pause it and the other two last 240 generations.
 
@@ -214,6 +216,11 @@ These rules are worked out a slower way than Life, and run at about 3 generation
 
 RULE stays as you leave it until you switch off, like the other settings. The title's logo always comes alive by Life.
 
+**Changing the rule as it runs.** With SWAP at ON, which is how it starts, plug in a second joystick. In the 40 by 38 game, push it left or right to go to the rule before or after, running or paused. The cells change colour at once and the grid stays as it is. A generation already being worked out is finished by the old rule, and the new one takes over from the next. RULE on the settings screen follows your change. With SWAP at `--` the second joystick does nothing here.
+
+**Colour by generations.** HUE at 100, 500 or 1K gives both Life games a new colour every 100, 500 or 1,000 generations, so you can see how long a pattern has been going. On 40 by 38 there are sixteen steps: the cells take eight colours on black, then they turn black and the background takes the same eight, and round again. At 100 a step lasts about 16 seconds under Life. On 96 by 80 the cells take the eight colours and stay on black, because that game flickers: a live cell is only lit every other frame, and black cells on colour would show only half as dark as they should. With HUE set this way the colour no longer tells you the rule. In black and white the cells are always white on black.
+
+
 ## 11. The console's switches
 
 | Switch | What it does |
@@ -231,7 +238,7 @@ In **Stella**, with its usual settings:
 | Console | Key |
 |---|---|
 | Left joystick and fire | Arrow keys and Space |
-| Right joystick and fire | Y, G, H, J and F |
+| Right joystick and fire | Y, G, H, J and F. G and J change the rule in the 40 by 38 game |
 | SELECT, RESET | F1, F2 |
 | TV type: colour, black and white | F3, F4 |
 | Left difficulty: A, B | F5, F6 |
@@ -242,7 +249,7 @@ In **the browser**, click the picture first:
 | Console | Key |
 |---|---|
 | Left joystick and fire | Arrow keys or W, A, S, D, and Space |
-| Right joystick and fire | I, J, K, L and B |
+| Right joystick and fire | I, J, K, L and B. J and L change the rule in the 40 by 38 game |
 | RESET, SELECT | R and T, or the buttons under the picture |
 | Difficulty and TV type | The boxes under the picture |
 
@@ -258,6 +265,8 @@ In **the browser**, click the picture first:
 - Set RULE to MAZE. On BLANK, draw a T of four cells and run it. It grows a maze for over a hundred generations, then stands still.
 - Set RULE to SEEDS. On BLANK, draw two cells side by side and run it. Two cells are enough to set the whole grid alight.
 - Set RULE to NIGHT and run SOUP. Then run it again with the TV type at black and white, and see whether you can tell which side is alive.
+- With a second joystick: grow a maze under MAZE, then step to LIFE and watch it fall apart. Or let SOUP settle under LIFE, then step to SEEDS.
+- Set HUE to 100 and leave the glider gun running on 40 by 38. Count the colours.
 
 ## 14. Known limits
 
@@ -270,6 +279,7 @@ In **the browser**, click the picture first:
 - QUAD shows no count of cells while you set up. When fire places nothing, that colour has all the cells it may have.
 - QUAD is new and has hardly been played. Its numbers may change.
 - The other rules are on the 40 by 38 game only, and run at half its speed.
+- With HUE on black cells, the 40 by 38 game's walls are black too, so the edge of the colour is the wall.
 - NTSC only.
 
 ## 15. A short history of Life
@@ -312,7 +322,7 @@ What we chose, and what each choice cost. `docs/decisions.md` in the project has
 
 **Four colours at half speed.** QUAD treats a colour as two yes-or-no questions and runs Red v Blue's engine once for each. That let it fit in the room the other games had left over, which came to 17 spare bytes in the two tightest places. The cost is half the speed, and newborn cells that show a moment late.
 
-**Other rules on one grid only.** None of the engines counts neighbours the way you would by hand. Each works on eight cells at once with logic that asks two questions: is the count three, and is it four? That is all Life needs, and it is fast. Another rule needs more of the count, so the 40 by 38 game has a second engine that works it out, at half the speed, in the last room of its part of the cartridge: 2 bytes are left. The 96 by 80 engine lives in a part with 24 bytes free. And Red v Blue and QUAD give a newborn the colour most of its three parents have, which means nothing under a rule where a cell can be born with five parents. HighLife, B36/S23, would have been a sixth rule. On a grid this small it looks almost exactly like Life, and there was no room for it.
+**Other rules on one grid only.** None of the engines counts neighbours the way you would by hand. Each works on eight cells at once with logic that asks two questions: is the count three, and is it four? That is all Life needs, and it is fast. Another rule needs more of the count, so the 40 by 38 game has a second engine that works it out, at half the speed, in the last room of its part of the cartridge: 2 bytes are left. The 96 by 80 engine lives in a part with 20 bytes free. And Red v Blue and QUAD give a newborn the colour most of its three parents have, which means nothing under a rule where a cell can be born with five parents. HighLife, B36/S23, would have been a sixth rule. On a grid this small it looks almost exactly like Life, and there was no room for it.
 
 **Two joysticks, two people.** The console has two joystick ports, so two people play and the console takes the other colours in QUAD. Four people would need paddles, which plug in two to a port. That game is not built.
 

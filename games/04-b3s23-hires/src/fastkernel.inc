@@ -99,10 +99,12 @@ FGrid                           ; 35 of line 64
         dey                     ; 65  $FF: walls
 .noWall sta WSYNC               ; 68
                                 ; ---- line 65: a line above the grid for walls
-        sty PF0                 ; 3
-        sty PF1                 ; 6
-        sty PF2                 ; 9
-        ldx #3+5*(FTOPROWS-1)   ; 11
+        lda bgCol               ; 3   the grid's background, to line 218
+        sta COLUBK              ; 6
+        sty PF0                 ; 9
+        sty PF1                 ; 12
+        sty PF2                 ; 15
+        ldx #3+5*(FTOPROWS-1)   ; 17
         sta WSYNC
                                 ; ---- lines 66 to 165: rows 0 to 24
 FGridS1  GLINE FK1,curRowS

@@ -4,7 +4,7 @@ Life on the Atari 2600, on a 16K M-Network cartridge (E7) with 2K of RAM and no 
 
 This is the cartridge everything is being gathered in. Decision 26 in `docs/decisions.md` has the order.
 
-**Status, 2026-11-30:** a title with a menu worked by the joystick, Life on 96 by 80 cells, Life on 40 by 38 with five other rules to choose from, Red v Blue for two players or one, a four-colour game for one or two against the console, and a settings screen. Every check below passes.
+**Status, 2026-11-30:** a title with a menu worked by the joystick, Life on 96 by 80 cells, Life on 40 by 38 with five other rules to choose from and change as it runs, colours that can count the generations, Red v Blue for two players or one, a four-colour game for one or two against the console, and a settings screen. Every check below passes.
 
 The folder and the ROM are still called `hires`, from when this was only the 96 by 80 game.
 
@@ -26,7 +26,7 @@ The menu has five lines, and the screen has room for no more.
 
 ### The settings
 
-Four sliders and DONE. Each slider is a row: its name, its value, and under them a bar that grows from the middle with the value. RULE's row is the rule's name alone, as six characters have no room for both. The lit row is brighter.
+Six sliders and DONE. Each slider is a row: its name, its value, and under them a bar that grows from the middle with the value. RULE's row is the rule's name alone, as six characters have no room for both. The lit row is brighter.
 
 | Slider | What it sets | Values |
 |---|---|---|
@@ -34,8 +34,10 @@ Four sliders and DONE. Each slider is a row: its name, its value, and under them
 | CELL | Red v Blue: the cells each player may place | 5, 6, 8, 10, 12, 15, 20 |
 | DROP | Red v Blue: the drops each player starts with | 0 to 9 |
 | RULE | The 40 by 38 game's rule | LIFE, MAZE, CITIES, CORAL, NIGHT, SEEDS |
+| SWAP | Whether the second joystick changes the rule in the 40 by 38 game | `--` for no, ON |
+| HUE | The Life games' colour: the rule's, or a new one every so many generations | `---` for the rule's, 100, 500, 1K |
 
-They start at no limit, 10, 3 and Life, and are kept until the console is switched off.
+They start at no limit, 10, 3, Life, ON and the rule's colour, and are kept until the console is switched off.
 
 | Control | With a joystick | With a paddle in the left socket |
 |---|---|---|
@@ -94,6 +96,10 @@ It starts on the acorn, paused. The controls are the 96 by 80 game's. Walls show
 | SEEDS | Seeds, B2/S | `$AC` |
 
 The title's logo always runs by Life. The other games have no RULE: section 7 says why.
+
+**The second joystick**, with SWAP at ON, steps the rule left and right, running or paused, and round at both ends. It changes the settings' RULE. The colour changes at once. The engine keeps the rule it started a generation with, and takes the new one at the next.
+
+**HUE.** At 100, 500 or 1K the cells take a new colour every 100, 500 or 1,000 generations: eight colours on black, then black cells on the same eight as the background, sixteen steps and round again. The eight are `$CA $1C $EA $3A $4A $5A $6A $AC`, with no blue, so the cursor shows on all of them. The count of hundreds starts again past 9,999 generations, so the colours jump once there. In black and white the cells are white on black. The 96 by 80 game takes the same eight colours on black and starts again, with no black-cell half: it draws a cell every other frame, so a live cell shown black on colour would be black only every other frame and look half as dark as it should.
 
 ### Red v Blue
 
@@ -163,14 +169,14 @@ Five programs share the cartridge: the 96 by 80 game, the title with the 40 by 3
 
 | Slice | What | Free |
 |---|---|---|
-| 0 | 96 by 80: the frame, the controls, the status line and its kernel, the sound. Four colours: the controls, placing cells, starting a game | 127 bytes |
+| 0 | 96 by 80: the frame, the controls, the status line and its kernel, the sound, the colour by HUE. Four colours: the controls, placing cells, starting a game | 36 bytes |
 | 1 | 96 by 80: the pattern loader, the patterns and their names, 256 bytes of noise for the soup. Four colours: the frame and the kernel | 14 bytes |
-| 2 | The title and 40 by 38: the frame, the kernels, the controls, the strip, the rules' colours | 63 bytes |
+| 2 | The title and 40 by 38: the frame, the kernels, the controls with the second joystick, the strip | 27 bytes |
 | 3 | 40 by 38: the engine and its two tables of 256, and the second engine for the other rules. Four colours: the count of each colour | 2 bytes |
-| 4 | 40 by 38: the pattern loader and the patterns. The settings screen, a program of its own, with a third copy of the strip and its font in a page of its own | 208 bytes |
+| 4 | 40 by 38: the pattern loader, the patterns, and the colours of the cells and the background. The settings screen, a program of its own, with a third copy of the strip and its font in a page of its own | 12 bytes |
 | 5 | Red v Blue: the frame, the kernel, the controls, the console as a player, its own copy of the strip. Four colours: the end of a generation | 156 bytes |
 | 6 | Red v Blue: the engine and a table of 256. Four colours: the engine's steps, and the console as a player | 3 bytes |
-| The last 1.5K | 96 by 80: the grid's kernel and the engine. For all of them: reset, the move between programs, calls between slices | 24 bytes |
+| The last 1.5K | 96 by 80: the grid's kernel and the engine. For all of them: reset, the move between programs, calls between slices | 20 bytes |
 
 **The 96 by 80 grid** is in the 1K block. While that block is mapped, the only ROM in reach is the last 1.5K. So that 1.5K holds everything that touches the grid: the grid's kernel, the engine, and three small routines that set a cell, copy 20 bytes into the grid, and return to a slice.
 
@@ -190,7 +196,7 @@ A slice has one entry for calls from other slices, at its first address. So each
 
 The settings screen uses no cartridge RAM.
 
-**Moving between the programs.** The console's 128 bytes of RAM are shared: each program lays its own variables over them. So a move clears that RAM and the TIA's registers, maps the other program's first slice and jumps to a fixed address at the end of it. That takes 2,249 cycles on the way to the 96 by 80 game and 1,570 on the way back. It is done at the start of overscan, with the old program's timer still running, and the new program begins by waiting for that timer. So no frame is cut short or stretched. A button still held from before the move is not taken as a new press. The new program is told which slice it came from, which is how the title puts its arrow back on the game just left. Four bytes are not cleared: the settings, which every program reads.
+**Moving between the programs.** The console's 128 bytes of RAM are shared: each program lays its own variables over them. So a move clears that RAM and the TIA's registers, maps the other program's first slice and jumps to a fixed address at the end of it. That takes 2,231 cycles on the way to the 96 by 80 game and 1,557 on the way back. It is done at the start of overscan, with the old program's timer still running, and the new program begins by waiting for that timer. So no frame is cut short or stretched. A button still held from before the move is not taken as a new press. The new program is told which slice it came from, which is how the title puts its arrow back on the game just left. Six bytes are not cleared: the settings, which every program reads.
 
 ## 5. The frames
 
@@ -252,11 +258,11 @@ The settings:
 | Lines | What |
 |---|---|
 | 0 to 2 | VSYNC |
-| 3 to 21 | Picture off: the controls |
-| 22 | The picture on, and the paddles' lines let go |
-| 23 to 36 | Blank |
-| 37 to 166 | Five rows of 26 lines: two to set up the words, twelve of words, a gap, a bar of three lines, a gap |
-| 167 to 231 | Blank |
+| 3 to 25 | Picture off: the controls, and all six sliders' words and bars |
+| 26 | The picture on, and the paddles' lines let go |
+| 27 to 40 | Blank |
+| 41 to 222 | Seven rows of 26 lines: two to set up the words, twelve of words, a gap, a bar of three lines, a gap |
+| 223 to 231 | Blank |
 | 232 to 261 | Picture off, and the paddles' lines held at ground |
 
 Every line from 23 to 231 that is not setting up or drawing words asks the paddle whether its line has charged: 149 lines. This frame is counted in scanlines, with no timer inside the picture.
@@ -318,6 +324,8 @@ The status line's kernel is in slice 0 and the grid's is in the fixed ROM. They 
 | PF1, right | 51 |
 | PF0, right | 66 or 67 |
 
+The line above the grid writes COLUBK on cycle 6, before the picture: black, or with HUE's black cells the colour behind them. The frame sets it back to black at the start of overscan, so the strip at the top is always on black.
+
 There is no time left on a line for a row counter. So a row is four lines of code written out. The first three end in WSYNC. The fourth steps the row index down by 5 and takes exactly 76 cycles, so the next row starts on time without one.
 
 The loop ends when the index goes below zero, and an index above 127 counts as below zero from the start. So the grid is drawn by two loops, rows 0 to 24 and then rows 25 to 37, each with a base address that keeps its index under 128.
@@ -363,7 +371,7 @@ The 40 by 38 engine is cartridge 3's, with the whole grid in one block of RAM wh
 
 **The other rules** need more than "is the total 3, is it 4?", which is all any of the engines asks. So the 40 by 38 game has a second engine, `src/fastrule.inc`, used for every rule but Life. Life keeps its own, and its path past the choice costs one untaken branch. The second engine takes the same three rows of sums. For each byte it works out s, the total's low bit, and from the four inputs worth 2 four masks: g1 to g4, "at least 1, 2, 3, 4 of them". Then a rule is a few terms, each one of g1 to g4 and a mask made from the cell and s, XORed together. Between one g and the next a term is either in or out, so one term switches on a run of counts and another switches it off. Each rule's terms are a few lines of code of its own, reached through a pointer, and the rule is chosen once a generation. A row takes up to 1,810 cycles this way, so with another rule a unit starts only with 29 whole ticks left.
 
-The other games cannot have it. The 96 by 80 engine is in the last 1.5K, with 24 bytes free. Red v Blue and the four-colour game give a newborn the colour of most of its three parents, and Walled Cities can give birth with five. No rule here gives birth with no neighbours or one, which would fill empty space at once.
+The other games cannot have it. The 96 by 80 engine is in the last 1.5K, with 20 bytes free. Red v Blue and the four-colour game give a newborn the colour of most of its three parents, and Walled Cities can give birth with five. No rule here gives birth with no neighbours or one, which would fill empty space at once.
 
 Red v Blue's engine is cartridge 2's, unchanged but for where the board is. It works out which cells live as Life does, on both colours together, and then which of them are red: an empty cell with two or more red cells round it, or a cell that is red already. A generation is 22 units: one a row, then a count of each colour. The time bar has 15 steps in a game of any length: the engine adds 15 for every generation and steps the bar each time the sum passes the game's length.
 
@@ -382,8 +390,8 @@ Between the two passes the boards disagree. The kernel shows a cell only if both
 | Check | Tool | What it proves |
 |---|---|---|
 | Gates 1 to 5 | `shared/tools/gates.py` with `tools/timing.py` | 16,384 bytes, documented opcodes, no read of a RAM write port, the stack within 12 bytes, a cold boot with random RAM runs like a clean one, 106,123 frames all 262 lines with the picture on and off on one of the four programs' lines, 116 million kernel writes inside their windows, no frame's work past its timer. The random runs wander through the title, the settings and all four games |
-| The title and 40 by 38 | `tools/check_fast.py` | Power-on. The menu: the stick, SELECT, fire and RESET, the setting and its five values, and where the work between its lines ends. Every pattern as drawn. 640 generations equal Python's, with both kinds of edge. The longest unit of work. The controls, with fire held still to run. The title's show and its return. The move to the 96 by 80 game and back: every frame whole, 2,249 cycles one way and 1,570 the other, a held button not taken as a press, both voices silenced. With the setting at 100, both Life games pause at generation 100, and the setting is still there afterwards |
-| Other rules | `tools/check_rules.py` | Each rule's terms give its B and S in all 18 cases. 1,000 generations, 200 by each of the five rules from four patterns with both kinds of edge, equal Python's from the rule's B and S. The longest unit by each rule against its 29 ticks, and the speed. The cells' colour for each rule. The logo still Life with RULE at SEEDS. MAZE chosen on the settings screen and the game then running by Maze. Every frame 262 lines |
+| The title and 40 by 38 | `tools/check_fast.py` | Power-on. The menu: the stick, SELECT, fire and RESET, the setting and its five values, and where the work between its lines ends. Every pattern as drawn. 640 generations equal Python's, with both kinds of edge. The longest unit of work. The controls, with fire held still to run. The title's show and its return. The move to the 96 by 80 game and back: every frame whole, 2,231 cycles one way and 1,557 the other, a held button not taken as a press, both voices silenced. With the setting at 100, both Life games pause at generation 100, and the setting is still there afterwards |
+| Other rules | `tools/check_rules.py` | Each rule's terms give its B and S in all 18 cases. 1,000 generations, 200 by each of the five rules from four patterns with both kinds of edge, equal Python's from the rule's B and S. The longest unit by each rule against its 29 ticks, and the speed. The cells' colour for each rule. The logo still Life with RULE at SEEDS. MAZE chosen on the settings screen and the game then running by Maze. The second joystick stepping the rule paused, with the grid kept, and running: over 1,000 frames of pushes, every generation one rule's and equal to Python's, all six rules used, no unit past its timer. SWAP off, and the title, ignoring it. HUE at 100, 500 and 1,000 over 14 generation counts each, on both Life games, the background's colour and the scanline and cycle it is written on, and black and white. Every frame 262 lines |
 | The settings | `tools/check_setup.py` | SETUP opens it. With a joystick: every row, every value of every slider and its ends, the words and the bar following the value, fire and SELECT leaving with the settings kept. With a model of a paddle: not noticed until it is turned, the dial reaching every value, a row newly lit keeping its value until the dial moves, the button going on and leaving. A joystick never taken for a paddle. Red v Blue obeying CELL, DROP and GEN. RULE's six names |
 | Red v Blue | `tools/check_duel.py` | DUEL on the menu starts it. 1,600 generations from 16 random two-colour boards equal Immigration computed in Python, with both kinds of edge, and the counts on the strip match the board each time. The longest unit. Setup halves, the 10-cell limit, taking back, no placing on the other colour. Three drops, a drop landing at the end of its generation, a drop earned at 32. The end at 240 and the winner's colour. SELECT's three steps back, and the title's arrow on DUEL afterwards. With the setting at 100, the game ends at 100 and the bar runs its 16 positions. The console takes a colour that placed nothing, starts it with one of its four sets, moves its cursor a cell at a time and asks for drops through a whole game |
 | Four colours | `tools/check_quad.py` | QUAD on the menu starts it. 336 generations from random four-colour boards equal the rule computed in Python, with both kinds of edge, and the counts match the board each time. The longest unit. Either joystick placing in every corner in that corner's colour, the cursor's colour following the corner, the limit, taking back. The console taking every colour left empty, and green and yellow always. Four consoles playing a whole game to 240 and the winner's colour. A player's drop landing in the player's colour. SELECT's steps back. Every frame 262 lines |
@@ -422,7 +430,9 @@ Not checked yet:
 - The four-colour game runs at half Red v Blue's speed, and its picture shows only the cells that live on while a generation is worked out.
 - In the four-colour game the bars are empty during setup, a console colour has no cursor, and a count above 255 would wrap. The board has 320 cells, so one colour would need 256 of them.
 - A person can play only red or blue in the four-colour game. Four people need four controllers, which means paddles.
-- The other rules are on the 40 by 38 game only, at half its speed, and the game shows which one is running by its colour alone.
+- The other rules are on the 40 by 38 game only, at half its speed, and the game shows which one is running by its colour alone, or not at all with HUE set to generations.
+- With HUE's black cells on 40 by 38 the walls are black too. The edge of the colour is the wall.
+- 96 by 80 has no black-cell half of HUE: section 1 says why.
 
 ## 10. Still to build, in order
 

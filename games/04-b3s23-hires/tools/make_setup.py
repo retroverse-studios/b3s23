@@ -22,22 +22,25 @@ SLIDERS = [
     ("DROP ", [str(d) for d in range(10)], list(range(10))),
     ("", [" LIFE ", " MAZE ", "CITIES", "CORAL ", "NIGHT ", "SEEDS "], ["B3/S23", "B3/S12345", "B45678/S2345",
                                                                       "B3/S45678", "B3678/S34678", "B2/S"]),
+    ("SWAP", ["--", "ON"], [False, True]),
+    ("HUE", ["---", "100", "500", "1K "], [None, 100, 500, 1000]),
 ]
 RULE = 3                        # the slider that is the 40 by 38 game's rule
-DEFAULTS = [0, 3, 3, 0]         # no limit, 10 cells, 3 drops, Life
+SWAP, HUE = 4, 5                # the second joystick changes the rule; the Life games' colour
+DEFAULTS = [0, 3, 3, 0, 1, 0]   # no limit, 10 cells, 3 drops, Life, the rule changeable, colour by rule
 LAST = " DONE "
 ROWS = len(SLIDERS) + 1
 # scanlines of a frame on which the paddle is asked: 14 above the rows, 11
-# in each row of 26, and the rest of the 210 but the first
-POLLED = 14 + ROWS * 11 + (210 - 1 - 14 - ROWS * 26)
+# in each row of 26, and the rest of the 206 but the first
+POLLED = 14 + ROWS * 11 + (206 - 1 - 14 - ROWS * 26)
 # How long each slider's bar is, out of 8, for each value.
-FILLS = [[0, 2, 3, 5, 6, 8], [1, 2, 3, 4, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8, 8], [1, 2, 4, 5, 7, 8]]
+FILLS = [[0, 2, 3, 5, 6, 8], [1, 2, 3, 4, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8, 8], [1, 2, 4, 5, 7, 8], [0, 8], [0, 3, 5, 8]]
 
 # The strip's font has the digits at 0-9, a blank at 10 and a pip at 11.
 # These follow, in src/setup.inc. O is the 0 and S the 5.
 CODES = {**{str(d): d for d in range(10)}, " ": 10, "-": 12, "G": 13, "E": 14, "N": 15, "C": 16, "L": 17,
          "D": 18, "R": 19, "O": 0, "P": 20, "I": 21, "F": 22, "M": 23, "A": 24, "T": 25, "H": 26, "Z": 27,
-         "S": 5}
+         "U": 28, "W": 29, "K": 30, "S": 5}
 
 
 def lo(ch):

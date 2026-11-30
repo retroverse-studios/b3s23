@@ -42,6 +42,7 @@
 VBLANK_TIM      = 53            ; expires in line 47
 OVERSCAN_TIM    = 48            ; expires in line 261
         include "frame.inc"
+        include "hue.inc"
 
 JOB_TICKS       = 19            ; the loader starts a unit only with 18 whole ticks left: 1,152 cycles
 
@@ -229,6 +230,8 @@ opt     ds 1                    ; generations: 0 for no limit, or 1 to 5 for 100
 optC    ds 1                    ; Red v Blue: the cells a player may place: 5, 6, 8, 10, 12, 15 or 20
 optD    ds 1                    ; Red v Blue: the drops a player starts with, 0 to 9
 optR    ds 1                    ; the 40 by 38 game's rule: 0 Life, then FRULES-1 others
+optS    ds 1                    ; 1: the second joystick changes the rule in the 40 by 38 game. 0: it does not
+optH    ds 1                    ; the Life games' colour: 0 by the rule, 1 to 3 a new one every 100, 500 or 1,000 generations
 frame   ds 1
 slice   ds 1                    ; the slice to map again on the way out of the fixed ROM
 leave   ds 1                    ; go to another program at the end of this frame: its slice, and one
@@ -340,6 +343,8 @@ lim     ds 1                    ; the timer value the engine stops at
 T48Ptr  ds 12                   ; the strip
 T48Line ds 1
 T48Tmp  ds 1
+stPrev2 ds 1                    ; the second joystick last frame: 3 right, 2 left
+bgCol   ds 1                    ; the grid's background: 0, or a colour behind black cells
 ramEndF
 
 ; Red v Blue uses the bytes from step up in its own way.
@@ -420,9 +425,9 @@ sT0     ds 1
 sT1     ds 1
 sT2     ds 1
 sT3     ds 1
-sTxt    ds 6*5                  ; the five rows' characters
-sFill   ds 5                    ; each row's bar, as PF2
-sCol    ds 5                    ; each row's colour
+sTxt    ds 6*7                  ; the seven rows' characters
+sFill   ds 7                    ; each row's bar, as PF2
+sCol    ds 7                    ; each row's colour
 ST48Ptr ds 12                   ; the strip
 ST48Line ds 1
 ST48Tmp ds 1
@@ -702,6 +707,8 @@ Work
 Return  rts
 ; the generation before each of the setting's limits: its hundreds, in BCD
 GenLim  .byte $00,$01,$02,$04,$07
+; the settings' HUE colours: hue.inc
+Hues    HUES
 
 ; ---------------------------------------------------------------------
 ; Logic: once a frame, with the picture off.
@@ -714,7 +721,17 @@ Logic
         ldx #3
 .col    lda Palette,x
         sta cCol
-        lda Palette+1,x
+        txa                     ; in colour, the settings' HUE may step the
+        bne .hued               ; cells through eight colours by the generations
+        ldx optH
+        beq .hued0
+        HUE_STEP s0
+        and #7
+        tax
+        lda Hues,x
+        sta cCol
+.hued0  ldx #0
+.hued   lda Palette+1,x
         sta COLUPF
         lda Palette+2,x         ; the status line's colour, until the grid:
         ldy mode                ; while paused, the cursor's colour
@@ -1353,8 +1370,10 @@ Plot
 Reset
         COLD_START
         lda #3                  ; the settings as they start: no limit,
-        sta optC                ; 10 cells, 3 drops
-        sta optD
+        sta optC                ; 10 cells, 3 drops, Life, the second
+        sta optD                ; joystick changing the rule, and the
+        lda #1                  ; colour by the rule
+        sta optS
         ; Emulators tell an M-Network cartridge by how it touches its
         ; hotspots. Gopher2600 looks for an lda of one, Stella for this sta.
         lda SLICE0+5
@@ -1385,7 +1404,7 @@ Reset
 ; the title and the 40 by 38 game, 5, Red v Blue, 1, the four-colour game,
 ; or 4, the settings. It tells the new
 ; program where it was called from. It clears the console's RAM, but for
-; the four settings, and the
+; the six settings, and the
 ; TIA's registers from $04 up, and jumps to the end of that slice. With
 ; the new program's own start that takes 1,600 to 2,300 cycles, so it is
 ; done in overscan, with the timer the old program set still running, and
@@ -1395,9 +1414,9 @@ Restart
         ldx #$FF                ; while the rest is cleared
         txs
         pha
-        lda #0                  ; all but the first four bytes, the settings,
-        ldx #$7A                ; and the last
-.zp     sta opt+4,x
+        lda #0                  ; all but the first six bytes, the settings,
+        ldx #$78                ; and the last
+.zp     sta opt+6,x
         dex
         bpl .zp
         ldx #CXCLR-NUSIZ0

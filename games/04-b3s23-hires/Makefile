@@ -95,7 +95,7 @@ run: $(ROM)
 	stella $(ROM)
 
 # The released ROM: a copy of the build, named with its version.
-VERSION := v1.1-rc5
+VERSION := v1.1-rc6
 release: $(ROM)
 	cp $(ROM) ../../downloads/b3s23-$(VERSION).bin
 

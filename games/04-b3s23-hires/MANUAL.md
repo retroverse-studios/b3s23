@@ -2,7 +2,7 @@
 
 Conway's Game of Life for the Atari 2600.
 
-Version 1.1, release candidate 3. For NTSC consoles. One or two players.
+Version 1.1, release candidate 5. For NTSC consoles. One or two players.
 
 ## 1. What this is
 
@@ -10,11 +10,12 @@ Life is not a game you win. It is a grid of cells that are each alive or dead, a
 
 From that one rule come shapes that sit still, shapes that blink, shapes that walk across the screen, and a few that build other shapes for ever. John Conway devised it in 1970, and people are still finding new things in it.
 
-This cartridge has three games on its menu:
+This cartridge has four games on its menu:
 
 - **96X80**: Life on a fine grid of 7,680 cells, the way most people have seen it on a computer.
-- **40X38**: Life on a coarser grid of 1,520 big cells, which runs faster and does not flicker.
+- **40X38**: Life on a coarser grid of 1,520 big cells, which runs faster and does not flicker. It can run by five other rules too.
 - **DUEL**: Red v Blue. Two colours, one board, for two players or for one against the console.
+- **QUAD**: four colours, one board. One or two players, and the console plays every colour that is left.
 
 ## 2. Why it is called B3/S23
 
@@ -27,7 +28,7 @@ Every cell has eight neighbours: the cells that touch it, corners included. Coun
 
 Every other cell is dead in the next generation. A cell with one neighbour or none dies of loneliness, and a cell with four or more dies of crowding.
 
-That is the whole game. Change either number and you get a different world, and nearly all of them are duller than this one.
+That is the whole game. Change either number and you get a different world, and nearly all of them are duller than this one. A few are not, and the 40 by 38 game can run five of them: section 10.
 
 ## 3. What you need
 
@@ -35,7 +36,7 @@ That is the whole game. Change either number and you get a different world, and 
 - **Or the Stella emulator**, on any computer. If the screen shows a solid block where a grid should be, set the type to E7 in Stella's Game Properties.
 - **Or a web browser.** The project's page plays it with nothing to install.
 
-Joysticks: one for Life, two for Red v Blue.
+Joysticks: one for Life, two for Red v Blue, one or two for QUAD.
 
 The cartridge is 16K with 2K of memory of its own. It has no processor inside it. Everything is worked out by the console's own 6507.
 
@@ -103,6 +104,8 @@ The controls are the same as on 96 by 80. The cursor here is a blue block the si
 
 **The patterns**, in order: acorn, R-pentomino, glider gun, three spaceships, pulsar, pentadecathlon, diehard, soup, blank. Then SELECT goes back to the title.
 
+**Other rules.** Set RULE on the settings screen to anything but LIFE and this game runs by that rule instead, at about 3 generations a second, with cells of another colour. Section 10 has them.
+
 ## 7. Red v Blue
 
 DUEL on the menu. Two colours share a board of 16 by 20 cells. Red has the left joystick and blue has the right.
@@ -121,17 +124,51 @@ The bar under the numbers is the time left.
 
 **SELECT is a step back.** During a game it stops for a new setup. With cells on the board it clears them. On an empty board it goes back to the title.
 
-## 8. The settings
+## 8. Four colours
 
-SETUP, the last line of the menu, opens a screen of three sliders. Each is a row: its name, its value, and a bar that grows with the value. The lit row is the one you are changing.
+QUAD on the menu. It is Red v Blue with four colours on the same board of 16 by 20 cells. One or two people play, and the console plays every colour that is left.
+
+Each colour has a corner of the board to start from:
+
+| | Left | Right |
+|---|---|---|
+| **Top** | Red | Blue |
+| **Bottom** | Green | Yellow |
+
+**The rule.** All four colours live by B3/S23. A newborn cell takes the colour most of its three parents have. If all three parents are different, two of them come from opposite corners, red and yellow or blue and green. Those two cancel, and the cell takes the third parent's colour.
+
+**Setting up.** Both cursors can go anywhere on the board. A cursor turns the colour of the corner it is in, and fire places a cell of that colour. Fire on a cell of any colour takes it back. Each colour may have up to 10 cells, or the number the settings give.
+
+**Who plays what.** RESET starts the game, and then:
+
+- The left joystick plays red and the right joystick plays blue.
+- A colour with no cells is the console's. It gets ten cells in its own corner.
+- The console always plays green and yellow. If you placed their cells, the console plays on from where you put them.
+
+So for one player, place red cells and leave the rest. For two, place red and blue. Place nothing and the console plays all four colours.
+
+**Running.** Your cursor can go anywhere. Each colour has 3 drops, or the number the settings give. Press fire to put a new cell of your colour under your cursor. It lands when the generation in hand ends, and only if the cell is empty. Every 32 generations, a colour that still has cells earns another drop, up to 9. Your cursor shows only while you have a drop to use. The console's colours drop cells too, and show no cursor.
+
+**The screen.** The four bars at the top are the four colours' cells: red, blue, green, yellow, a step of bar for every four cells. They are empty while you set up, and fill when the first generation ends. The white bar under them is the time left. On the board each cell is two thin stripes of its colour.
+
+**The end.** After 240 generations, or the number the settings give, the game stops and the screen turns the colour that has most cells. Grey means two colours share the lead. RESET clears the board for a new game.
+
+SELECT is a step back, as in Red v Blue. With the left difficulty at A the board has walls.
+
+This game runs at about 3 generations a second, half the speed of Red v Blue, so 240 generations take a minute and a half.
+
+## 9. The settings
+
+SETUP, the last line of the menu, opens a screen of four sliders. Each is a row: its name, its value, and a bar that grows with the value. The lit row is the one you are changing.
 
 | Slider | What it sets | Values |
 |---|---|---|
 | GEN | How many generations a game runs | `---` for no limit, 100, 200, 300, 500, 800 |
-| CELL | Red v Blue: the cells each player may place | 5, 6, 8, 10, 12, 15, 20 |
-| DROP | Red v Blue: the drops each player starts with | 0 to 9 |
+| CELL | Red v Blue and QUAD: the cells each colour may place | 5, 6, 8, 10, 12, 15, 20 |
+| DROP | Red v Blue and QUAD: the drops each colour starts with | 0 to 9 |
+| RULE | The 40 by 38 game's rule. The row shows the rule's name and nothing else | LIFE, MAZE, CITIES, CORAL, NIGHT, SEEDS. Section 10 has them |
 
-With GEN at a number, a Life game pauses when it gets there, and RESET runs it on. Red v Blue ends there. With no limit, Life runs until you pause it and Red v Blue lasts 240 generations.
+With GEN at a number, a Life game pauses when it gets there, and RESET runs it on. Red v Blue and QUAD end there. With no limit, Life runs until you pause it and the other two last 240 generations.
 
 The settings stay as you leave them until you switch off.
 
@@ -156,7 +193,28 @@ Turn the dial once before you press the button: that is how the console learns a
 
 In the browser, use the arrow keys. The mouse is not a paddle there.
 
-## 9. The console's switches
+## 10. Other rules
+
+Life is one of a family. Every rule in the family counts the same eight neighbours. They differ only in which counts give birth and which let a cell survive, and they are written the same way as Life's, B for born and S for survives.
+
+RULE, the fourth row of the settings, chooses the rule the 40 by 38 game runs by. Each rule gives the cells a colour of its own, so you can see which one is running.
+
+| On the screen | Its name | Rule | Cells | What to look for |
+|---|---|---|---|---|
+| LIFE | Life | B3/S23 | Green | Conway's own, and the rest of this manual |
+| MAZE | Maze | B3/S12345 | Yellow | Grows into a maze of walls and corridors, then stands still |
+| CITIES | Walled Cities | B45678/S2345 | Orange | A random field gathers into solid blocks with walls round them, and they keep shifting |
+| CORAL | Coral | B3/S45678 | Pink | A random field thins out. Then a few clumps grow slowly into a crust that covers most of the grid |
+| NIGHT | Day & Night | B3678/S34678 | Violet | Dead cells among live ones behave the way live cells behave among dead ones. A random field splits into land and sea |
+| SEEDS | Seeds | B2/S | Cyan | Every live cell dies straight away, and still nearly everything explodes |
+
+The patterns were drawn for Life, so under another rule they do something else. Most of the small ones die or stop at once under CITIES, CORAL and NIGHT, which want SOUP or a big drawing to get going.
+
+These rules are worked out a slower way than Life, and run at about 3 generations a second where Life runs at 6. The 96 by 80 game and the colour games always run by Life: section 16 says why.
+
+RULE stays as you leave it until you switch off, like the other settings. The title's logo always comes alive by Life.
+
+## 11. The console's switches
 
 | Switch | What it does |
 |---|---|
@@ -166,7 +224,7 @@ In the browser, use the arrow keys. The mouse is not a paddle there.
 | Right difficulty | **B:** RESET runs until you pause. **A:** RESET runs one generation and stops. This is for the two Life games |
 | TV type | Colour, or black and white |
 
-## 10. Keys
+## 12. Keys
 
 In **Stella**, with its usual settings:
 
@@ -188,7 +246,7 @@ In **the browser**, click the picture first:
 | RESET, SELECT | R and T, or the buttons under the picture |
 | Difficulty and TV type | The boxes under the picture |
 
-## 11. Things to try
+## 13. Things to try
 
 - On BLANK, draw three cells in a row and run it. That is the blinker, the smallest shape that repeats.
 - Draw a glider: a row of three, one cell above its right end, and one above and to the left of that. Run it and watch it walk.
@@ -196,25 +254,88 @@ In **the browser**, click the picture first:
 - Run SOUP a few times. It is never the same, and it nearly always settles into the same handful of small shapes.
 - Run the GLIDER GUN with GEN at 500, once with the left difficulty at B and once at A, and compare the two grids when they pause.
 - In Red v Blue, save a drop for the moment the other colour is about to be born beside yours.
+- In QUAD, place nothing and press RESET. Four consoles play each other, and you can pick a colour to cheer for.
+- Set RULE to MAZE. On BLANK, draw a T of four cells and run it. It grows a maze for over a hundred generations, then stands still.
+- Set RULE to SEEDS. On BLANK, draw two cells side by side and run it. Two cells are enough to set the whole grid alight.
+- Set RULE to NIGHT and run SOUP. Then run it again with the TV type at black and white, and see whether you can tell which side is alive.
 
-## 12. Known limits
+## 14. Known limits
 
 - The 96 by 80 game flickers, as section 5 says.
 - A crowded 96 by 80 grid runs at one generation a second.
 - The walls look different in each game: a box on 96 by 80, a line above and below on 40 by 38.
 - Red v Blue's rules are new and have not been played much. Its numbers may change.
 - The console is a simple opponent. It does not plan ahead.
+- QUAD works out each generation in two passes, and between them the board shows only the cells that live on. So newborn cells appear a moment after the rest.
+- QUAD shows no count of cells while you set up. When fire places nothing, that colour has all the cells it may have.
+- QUAD is new and has hardly been played. Its numbers may change.
+- The other rules are on the 40 by 38 game only, and run at half its speed.
 - NTSC only.
 
-## 13. Credits
+## 15. A short history of Life
+
+**1970.** John Horton Conway, a British mathematician, devised the game. The world heard of it that October, when Martin Gardner wrote it up in his column in Scientific American.
+
+**The fifty-dollar question.** Conway guessed that no pattern could grow for ever, and offered fifty dollars to the first person to prove him right or wrong before the year was out. He was wrong. The pattern that settled it is the Gosper glider gun, which makes its first glider on the 15th generation and another every 30 after. It is the first thing you see when you start the 96 by 80 game.
+
+**Methuselahs.** That is the name for a small pattern that takes a long time to settle. The first one found was the R-pentomino: five cells, 1,103 generations. It is on this cartridge too, with the acorn, which has seven cells and runs nearly five times as long.
+
+**1971.** Don Woods made Life into a game for two and called it Immigration. Cells come in two colours, and a newborn takes the colour most of its parents have. Red v Blue is that game.
+
+**1981 or 1982.** CommaVid put Life on the Atari 2600. Video Life was sold by mail order, and only to people who already owned the company's programming cartridge. Fewer than 20 are said to have been made. A write-up from 2001 called it "probably the rarest Atari 2600 game ever made". It drew 96 by 80 cells with flicker, in 2K of program and 1K of memory. Our 96 by 80 game draws the same grid the same way, and that is no accident: we measured how it did it.
+
+**2015.** On the AtariAge forum, ZackAttack showed Life at 160 by 192, the whole screen, by having the cartridge push picture data to the console's video chip itself. In the same thread he proposed a Life for a plain 4K cartridge, eleven years before this project built one.
+
+**2017 to 2019.** Brian Shea wrote life2600 in batari Basic and put the source on GitHub.
+
+**2026.** This cartridge. It began with a reading of a Life for the 2600 that someone else wrote in 2013.
+
+`docs/history.md` in the project has the long version, with the people quoted in their own words, and says which of these dates and numbers are uncertain.
+
+## 16. Design notes
+
+What we chose, and what each choice cost. `docs/decisions.md` in the project has every decision and its reason.
+
+**No processor in the cartridge.** A modern 2600 cartridge can carry a chip far faster than the console, do all the work there, and hand the console a finished picture. This one carries 16K of program and 2K of memory and nothing that thinks. The console's own 6507 works out every generation. That was the point, and every corner cut below follows from it.
+
+**7,680 cells, at the price of flicker.** The console cannot put 96 separate dots on one line. It can put six blocks of eight, with gaps between them. So the 96 by 80 game draws half of the columns in one frame and the gaps in the next, and every cell is lit thirty times a second where a steady picture would light it sixty. The other way to do it is fewer, bigger cells and a steady picture. That is the 40 by 38 game. We built both and left the choice to you.
+
+**A grid with edges.** Life is meant for a plane with no end. Ours stops, so what leaves one side comes back on the other, or meets a wall. The acorn and the R-pentomino never get the room their famous numbers assume.
+
+**Each generation comes down the screen.** The cartridge changes the grid where it stands, with no second copy to work on. On a busy grid you can watch the new generation arrive from the top.
+
+**Speed that follows the pattern.** Drawing the picture takes about three quarters of the console's time, and Life gets the rest. The 96 by 80 engine spends that only on rows where something is alive or next to something alive. So one glider runs at 12 generations a second and a grid half full of cells at 1.
+
+**Stripes.** The console's playfield has one colour at a time, and there is no time to change it part way along a line. So Red v Blue draws red cells on one line and blue on the next, and QUAD gives each of its four colours a line in turn. The stripes are what the limit looks like. We came to like them.
+
+**A small board for the colour games.** Red v Blue was first built for a plain 4K cartridge, where the whole board had to fit in the console's 128 bytes of memory. That is why it is 16 by 20. This cartridge has memory for a bigger one, and a bigger one is not built yet.
+
+**Four colours at half speed.** QUAD treats a colour as two yes-or-no questions and runs Red v Blue's engine once for each. That let it fit in the room the other games had left over, which came to 17 spare bytes in the two tightest places. The cost is half the speed, and newborn cells that show a moment late.
+
+**Other rules on one grid only.** None of the engines counts neighbours the way you would by hand. Each works on eight cells at once with logic that asks two questions: is the count three, and is it four? That is all Life needs, and it is fast. Another rule needs more of the count, so the 40 by 38 game has a second engine that works it out, at half the speed, in the last room of its part of the cartridge: 2 bytes are left. The 96 by 80 engine lives in a part with 24 bytes free. And Red v Blue and QUAD give a newborn the colour most of its three parents have, which means nothing under a rule where a cell can be born with five parents. HighLife, B36/S23, would have been a sixth rule. On a grid this small it looks almost exactly like Life, and there was no room for it.
+
+**Two joysticks, two people.** The console has two joystick ports, so two people play and the console takes the other colours in QUAD. Four people would need paddles, which plug in two to a port. That game is not built.
+
+**A simple opponent.** The console looks at one cell every fourth frame and asks whether a drop there would live. It never looks ahead. Anything cleverer would take time from the game itself.
+
+**Short names.** The menu's lettering is six characters wide and no more. So the menu says 96X80 and DUEL where a newer game would use a sentence.
+
+**Sound from the grid.** One voice, one note a generation, from a scale of eight. The colour games pick the note by how many cells are alive, and the 96 by 80 game by how many rows had work to do. A grid that settles into a loop plays a tune that loops with it.
+
+**NTSC only.** Every frame is counted out for an NTSC television: 262 lines, sixty times a second. A PAL version would need the count done again.
+
+**Checked by machine, hardly played.** Some 4,200 generations across the four games and the other rules have been compared, cell by cell, with the same rule worked out on a modern computer, and over 100,000 frames of random play have been checked line by line. Very few people have sat down and played it. If something feels wrong, it probably is, and we would like to hear.
+
+## 17. Credits
 
 - **John Horton Conway** devised the Game of Life in 1970. **Martin Gardner** told the world about it in Scientific American that October.
-- **Don Woods** made Life into a game for two in 1971 and called it Immigration. Red v Blue uses his rule.
+- **Don Woods** made Life into a game for two in 1971 and called it Immigration. Red v Blue uses his rule, and QUAD uses it twice over.
 - **CommaVid** put Life on the Atari 2600 first, in 1981, at 96 by 80.
+- Maze, Walled Cities, Coral, Day & Night and Seeds were found and named by other people who explored the family of rules Life belongs to. `docs/sources.md` says where we found them.
 - The author of a Life program for the 2600 written in 2013, whose work this project began by reading.
 - **Michael Borck** directed this project and decided what went into it. The code, the tools that check it and this manual were written with generative AI, working under his direction. `docs/history.md` in the project has the full story and `docs/sources.md` says where every claim comes from.
 
-## 14. Licence
+## 18. Licence
 
 The program's source code is under the MIT licence. This manual is under Creative Commons Attribution-NonCommercial-ShareAlike 4.0. The project's `LICENSE` and `LICENSE-DOCS` files have the terms.
 

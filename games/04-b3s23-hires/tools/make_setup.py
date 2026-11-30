@@ -4,10 +4,12 @@ shared strip.
 
     python3 tools/make_setup.py src ../../shared
 
-writes src/setuptab.inc and src/setupstrip.inc, both for slice 4.
+writes src/setuptab.inc, src/setupstrip.inc and src/setupfont.inc, all for
+slice 4.
 
 A row of the screen is six characters. A slider's row is its name and its
-value. The checkers import this file for the sliders and their values.
+value. RULE has no name in its row: its values are the rules' names. The
+checkers import this file for the sliders and their values.
 """
 import sys
 
@@ -18,18 +20,24 @@ SLIDERS = [
     ("GEN", ["---", "100", "200", "300", "500", "800"], [None, 100, 200, 300, 500, 800]),
     ("CELL", [" 5", " 6", " 8", "10", "12", "15", "20"], [5, 6, 8, 10, 12, 15, 20]),
     ("DROP ", [str(d) for d in range(10)], list(range(10))),
+    ("", [" LIFE ", " MAZE ", "CITIES", "CORAL ", "NIGHT ", "SEEDS "], ["B3/S23", "B3/S12345", "B45678/S2345",
+                                                                      "B3/S45678", "B3678/S34678", "B2/S"]),
 ]
-DEFAULTS = [0, 3, 3]            # no limit, 10 cells, 3 drops
+RULE = 3                        # the slider that is the 40 by 38 game's rule
+DEFAULTS = [0, 3, 3, 0]         # no limit, 10 cells, 3 drops, Life
 LAST = " DONE "
 ROWS = len(SLIDERS) + 1
-POLLED = 149                    # scanlines of a frame on which the paddle is asked: 14 + 4 * 11 + 91
+# scanlines of a frame on which the paddle is asked: 14 above the rows, 11
+# in each row of 26, and the rest of the 210 but the first
+POLLED = 14 + ROWS * 11 + (210 - 1 - 14 - ROWS * 26)
 # How long each slider's bar is, out of 8, for each value.
-FILLS = [[0, 2, 3, 5, 6, 8], [1, 2, 3, 4, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8, 8]]
+FILLS = [[0, 2, 3, 5, 6, 8], [1, 2, 3, 4, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8, 8], [1, 2, 4, 5, 7, 8]]
 
 # The strip's font has the digits at 0-9, a blank at 10 and a pip at 11.
-# These follow, in src/setup.inc. O is the 0.
+# These follow, in src/setup.inc. O is the 0 and S the 5.
 CODES = {**{str(d): d for d in range(10)}, " ": 10, "-": 12, "G": 13, "E": 14, "N": 15, "C": 16, "L": 17,
-         "D": 18, "R": 19, "O": 0, "P": 20}
+         "D": 18, "R": 19, "O": 0, "P": 20, "I": 21, "F": 22, "M": 23, "A": 24, "T": 25, "H": 26, "Z": 27,
+         "S": 5}
 
 
 def lo(ch):
@@ -48,7 +56,7 @@ def main():
     out, shared = sys.argv[1], sys.argv[2]
     t = ["; setuptab.inc: made by tools/make_setup.py. Do not edit.", "",
          f"SROWS = {ROWS}", f"SPOLLED = {POLLED}", "",
-         "; the four rows as they start: six characters each, as the low bytes of their glyphs' addresses"]
+         f"; the {ROWS} rows as they start: six characters each, as the low bytes of their glyphs' addresses"]
     for r in range(ROWS):
         text = row_text(r, DEFAULTS)
         assert len(text) == 6, text
@@ -79,7 +87,9 @@ def main():
     t.append("SFills  .byte " + ",".join(f"${(0xFF00 >> f) & 0xFF:02X}" for f in fills))
     open(f"{out}/setuptab.inc", "w").write("\n".join(t) + "\n")
     open(f"{out}/setupstrip.inc", "w").write("\n".join(
-        make_duel.strip_copy(shared, "S", "setupstrip.inc", ("text48.inc", "font.inc"))) + "\n")
+        make_duel.strip_copy(shared, "S", "setupstrip.inc", ("text48.inc",))) + "\n")
+    open(f"{out}/setupfont.inc", "w").write("\n".join(
+        make_duel.strip_copy(shared, "S", "setupfont.inc", ("font.inc",))) + "\n")
     print(f"the settings screen: {len(SLIDERS)} sliders, {len(words)} bytes of words")
 
 

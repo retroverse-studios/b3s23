@@ -17,6 +17,10 @@
 ; engine needs the grid, the ghost row, hA, hC and row.
 ;
 ; The left difficulty switch chooses the edges, read as the engine runs.
+;
+; The settings' RULE can choose a rule other than Life. Then FRule, in
+; fastrule.inc, works out each row in place of COMBINE: it is slower, so
+; a unit then needs FRUNIT_TICKS. The title's logo always runs by Life.
 
 ; HSUM: {1} = the row's base, {2} = the byte, {3} = the byte whose bit 0
 ; touches ours, {4} = the byte whose bit 7 touches ours. X = the row.
@@ -173,6 +177,8 @@ FHSum
 ; FGenStart: the first unit of a generation.
         SUBROUTINE
 FGenStart
+        jsr FRuleNow            ; the rule, for the whole generation
+        sta frule
         lda #0
         sta pop
         bit SWCHB
@@ -212,6 +218,8 @@ FGenStart
 
 ; FGenUnit: one unit.
         SUBROUTINE
+.rule   jsr FRule               ; a rule other than Life: here, where Life's
+        jmp .pop                ; way past it costs one untaken branch
 FGenUnit
         ldy row
         bpl .unit
@@ -220,12 +228,14 @@ FGenUnit
         jsr FHSum
         ldy row
         ldx FRowOff3,y
+        lda frule
+        bne .rule
         COMBINE FG_R,FG_W,0
         COMBINE FG_R,FG_W,1
         COMBINE FG_R,FG_W,2
         COMBINE FG_R,FG_W,3
         COMBINE FG_R,FG_W,4
-        POPROW FG_R
+.pop    POPROW FG_R
 I       SET 0
         REPEAT 2*FW
         lda hC+I
@@ -284,3 +294,4 @@ FGenLim .byte $01,$02,$03,$05,$08
 
 ; one note per population, mod 8: A3 C4 D4 E4 A4 C5 D5 E5 on AUDC 12
 FNotes  .byte 23,19,17,15,11,9,8,7
+

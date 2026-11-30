@@ -77,6 +77,8 @@ FVBLANK_TIM     = 57            ; expires in line 51
 FOVERSCAN_TIM   = 50            ; expires in line 261
 FUNIT_TICKS     = 22            ; a unit starts only with 21 whole ticks left: 1,344 cycles
 FVB_TICKS       = FUNIT_TICKS+6 ; and 384 more at the top for the strip
+FRUNIT_TICKS    = 30            ; a unit of a rule other than Life: 29 whole ticks, 1,856 cycles
+FRULES          = 6             ; Life and five others: the settings' RULE
 FROWS           = 38
 FCOLS           = 40
 FW              = 5             ; bytes a row
@@ -226,6 +228,7 @@ DbluegW = Dblueg+pgW-pgR
 opt     ds 1                    ; generations: 0 for no limit, or 1 to 5 for 100, 200, 300, 500 or 800
 optC    ds 1                    ; Red v Blue: the cells a player may place: 5, 6, 8, 10, 12, 15 or 20
 optD    ds 1                    ; Red v Blue: the drops a player starts with, 0 to 9
+optR    ds 1                    ; the 40 by 38 game's rule: 0 Life, then FRULES-1 others
 frame   ds 1
 slice   ds 1                    ; the slice to map again on the way out of the fixed ROM
 leave   ds 1                    ; go to another program at the end of this frame: its slice, and one
@@ -374,6 +377,19 @@ DsndVol ds 1
 Dflags  ds 1                    ; bit 0 red, bit 1 blue: a drop asked for
 Dlim    ds 1                    ; the timer value the engine stops at
 DcellMax ds 1                   ; the cells a player may place, in BCD
+; The four-colour game uses Red v Blue's bytes above, and these.
+Qphase  ds 1                    ; where its engine is in a generation
+Qi      ds 1                    ; the next byte of the board to count
+Qcnt    ds 4                    ; each colour's cells
+Qdrops  ds 4                    ; and drops
+Qdx     ds 4                    ; where each colour's drop was asked for: column
+Qdy     ds 4                    ; and row
+QbarL   ds 4                    ; each colour's bar, as the left PF2
+QbarR   ds 4                    ; and the right
+QbgCol  ds 1                    ; the winner's colour
+Qreq    ds 1                    ; the controls ask the frame for a new game
+QlineCnt ds 1                   ; the kernel's counter
+QcellMax ds 1                   ; the cells a colour may have
 Dai     ds 1                    ; bit 0 red, bit 1 blue: the console plays this colour
 Drng    ds 1                    ; 8-bit LFSR, never 0
 DaiTx   ds 2                    ; where the console means to drop: column
@@ -404,19 +420,20 @@ sT0     ds 1
 sT1     ds 1
 sT2     ds 1
 sT3     ds 1
-sTxt    ds 6*4                  ; the four rows' characters
-sFill   ds 4                    ; each row's bar, as PF2
-sCol    ds 4                    ; each row's colour
+sTxt    ds 6*5                  ; the five rows' characters
+sFill   ds 5                    ; each row's bar, as PF2
+sCol    ds 5                    ; each row's colour
 ST48Ptr ds 12                   ; the strip
 ST48Line ds 1
 ST48Tmp ds 1
 SramEnd
 
         IF ramEnd > $F4 || ramEndF > $F4 || DramEnd > $F4 || SramEnd > $F4
+            ; DramEnd comes after the four-colour game's bytes too
             ECHO "RAM overflows into the stack reserve"
             ERR
         ENDIF
-        ECHO "RAM ends at", ramEnd, ramEndF, DramEnd
+        ECHO "RAM ends at", ramEnd, ramEndF, DramEnd, SramEnd
 
 ; ---------------------------------------------------------------------
 ; One line of six strips. Both sprites show three copies 32 pixels apart,
@@ -487,6 +504,8 @@ SramEnd
         SEG code
         ORG $0000, $FF
         RORG $F000
+
+        jmp QLogic              ; FarCall comes in here, from the four-colour game
 
 ; Strip: the status line, lines 49 to 58, and the top wall on line 59.
 ; It goes straight on into the grid, and returns from there.
@@ -979,6 +998,8 @@ PlaceP1 .byte $30,$B0
         include "pos.inc"
         include "digits.inc"
 
+        include "quad0.inc"
+
 Slice0End
         ECHO "slice 0 bytes free:", [$F7FD - Slice0End]d
         ORG $07FD, $FF
@@ -1136,8 +1157,19 @@ JobPlot
 
         include "patterns.inc"
 
+        IFCONST CARD
+; The 96 by 80 test card's pattern takes this slice's last room, and that
+; build has no controls, so nothing in it can reach the four-colour game.
+QEnter  jmp QEnter
+        ELSE
+        include "quad1.inc"
+        ENDIF
+
 Slice1End
-        ECHO "slice 1 bytes free:", [$F800 - Slice1End]d
+        ECHO "slice 1 bytes free:", [$F7FD - Slice1End]d
+        ORG $0FFD, $FF
+        RORG $F7FD
+        jmp QEnter              ; where Restart comes in
 
         include "fast.inc"
 
@@ -1346,10 +1378,14 @@ Reset
         IFCONST CARDD
         ldy #5                  ; or Red v Blue's
         ENDIF
+        IFCONST CARDQ
+        ldy #1                  ; or the four-colour game's
+        ENDIF
 ; Restart: start the program in slice Y afresh: 0, the 96 by 80 game, 2,
-; the title and the 40 by 38 game, or 5, Red v Blue. It tells the new
+; the title and the 40 by 38 game, 5, Red v Blue, 1, the four-colour game,
+; or 4, the settings. It tells the new
 ; program where it was called from. It clears the console's RAM, but for
-; the settings, and the
+; the four settings, and the
 ; TIA's registers from $04 up, and jumps to the end of that slice. With
 ; the new program's own start that takes 1,600 to 2,300 cycles, so it is
 ; done in overscan, with the timer the old program set still running, and
@@ -1359,9 +1395,9 @@ Restart
         ldx #$FF                ; while the rest is cleared
         txs
         pha
-        lda #0                  ; all but the first three bytes, the settings,
-        ldx #$7B                ; and the last
-.zp     sta opt+3,x
+        lda #0                  ; all but the first four bytes, the settings,
+        ldx #$7A                ; and the last
+.zp     sta opt+4,x
         dex
         bpl .zp
         ldx #CXCLR-NUSIZ0

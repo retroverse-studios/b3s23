@@ -1,9 +1,10 @@
 ; setup.inc: the settings screen, a fourth program, in the spare room of
-; slice 4. Three sliders and DONE:
+; slice 4. Four sliders and DONE:
 ;
 ;   GEN    how many generations a game runs: opt
 ;   CELL   Red v Blue: the cells each player may place: optC
 ;   DROP   Red v Blue: the drops each player starts with: optD
+;   RULE   the 40 by 38 game's rule, shown by its name: optR
 ;
 ; A row is a strip of six characters, the slider's name and its value, and
 ; under it a bar as long as the value. The lit row is brighter.
@@ -36,7 +37,7 @@
 ;
 ;   lines 0-2      VSYNC
 ;   3-21           picture off: the controls
-;   22-231         the picture, 210 lines: 1, 14 that ask, four rows of 26, then 91 that ask
+;   22-231         the picture, 210 lines: 1, 14 that ask, five rows of 26, then 65 that ask
 ;   232-261        picture off, and the paddles' lines held at ground
 
 SVBLANK_TIM     = 22            ; expires in line 21
@@ -323,10 +324,12 @@ SLogic
         bpl .col
         rts
 
-        include "setuptab.inc"
+        include "setupstrip.inc"    ; the strip's code: its loops must cross no page
+SStripEnd
+        SAME_PAGE ST48Prep, SStripEnd-1
 
         ALIGN 256
-        include "setupstrip.inc"    ; first in its page, so its loops and the font cross no page
+        include "setupfont.inc"     ; first in its page, so no glyph crosses one
         .byte $00,$00,$FC,$00,$00   ; 12: a dash
         .byte $FC,$CC,$CC,$C0,$FC   ; 13: G   ### #.. #.# #.# ###
         .byte $FC,$C0,$FC,$C0,$FC   ; 14: E   ### #.. ### #.. ###
@@ -336,5 +339,18 @@ SLogic
         .byte $F0,$CC,$CC,$CC,$F0   ; 18: D   ##. #.# #.# #.# ##.
         .byte $CC,$CC,$F0,$CC,$F0   ; 19: R   ##. #.# ##. #.# #.#
         .byte $C0,$C0,$FC,$CC,$FC   ; 20: P   ### #.# ### #.. #..
+        .byte $FC,$30,$30,$30,$FC   ; 21: I   ### .#. .#. .#. ###
+        .byte $C0,$C0,$F0,$C0,$FC   ; 22: F   ### #.. ##. #.. #..
+        .byte $CC,$CC,$CC,$FC,$CC   ; 23: M   #.# ### #.# #.# #.#
+        .byte $CC,$CC,$FC,$CC,$FC   ; 24: A   ### #.# ### #.# #.#
+        .byte $30,$30,$30,$30,$FC   ; 25: T   ### .#. .#. .#. .#.
+        .byte $CC,$CC,$FC,$CC,$CC   ; 26: H   #.# #.# ### #.# #.#
+        .byte $FC,$C0,$30,$0C,$FC   ; 27: Z   ### ..# .#. #.. ###
 SFontEndX
         SAME_PAGE SFont, SFontEndX-1
+
+        include "setuptab.inc"
+        IF SROWS != 5
+            ECHO "the settings' RAM in main.asm is for five rows"
+            ERR
+        ENDIF

@@ -25,6 +25,8 @@ GLYPH_ARROW     = 13
         .byte $FC,$C0,$C0,$C0,$C0   ; 17: L   #.. #.. #.. #.. ###
         .byte $30,$30,$30,$30,$FC   ; 18: T   ### .#. .#. .#. .#.
         .byte $C0,$C0,$FC,$CC,$FC   ; 19: P   ### #.# ### #.. #..
+        .byte $0C,$F0,$CC,$CC,$FC   ; 20: Q   ### #.# #.# ##. ..#
+        .byte $CC,$CC,$FC,$CC,$FC   ; 21: A   ### #.# ### #.# #.#
 FontEndX
         SAME_PAGE Font, FontEndX-1
 
@@ -55,14 +57,9 @@ FEnter
         sta inPrev
         lda #$F0                ; nor a stick
         sta stPrev
-        ldx #0                  ; the menu's line: the one just left
-        lda from
-        beq .line
-        ldx #2                  ; Red v Blue, from slice 5
-        cmp #5
-        beq .line
-        inx                     ; the settings, from slice 4
-.line   stx game
+        ldx from                ; the menu's line: the one just left
+        lda FFromLine,x
+        sta game
         IFCONST CARD40
         lda #FNPAT              ; the test card sits after the patterns
         sta pattern
@@ -141,7 +138,8 @@ FMain
         lda SWCHB               ; colour or black and white
         and #$08
         beq .bw
-        lda #FCELL_COL
+        ldx optR                ; each rule its own colour
+        lda FRuleCol,x
         .byte $2C               ; bit abs: skips the next lda
 .bw     lda #FCELL_BW
 .col    sta pfCol
@@ -574,6 +572,14 @@ FPos
 
         include "fast2.inc"
 
+; the cells' colour by the settings' RULE: Life, Maze, Walled Cities,
+; Coral, Day and Night, Seeds
+FRuleCol .byte FCELL_COL,$1C,$FA,$4C,$6C,$AC
+        IF * - FRuleCol != FRULES
+            ECHO "FRuleCol and FRULES disagree"
+            ERR
+        ENDIF
+
 Slice2End
         ECHO "slice 2 bytes free:", [$F7FD - Slice2End]d
         ORG $17FD
@@ -590,7 +596,16 @@ Slice2End
 ; is odd. FarCall comes in here.
         SUBROUTINE
 FWork
-        sty lim
+        cpy #$FF                ; the four-colour game, for its counts
+        bne .fast
+        jmp QStep
+.fast   jsr FRuleNow            ; a rule other than Life needs longer units
+        beq .lim
+        tya
+        clc
+        adc #FRUNIT_TICKS-FUNIT_TICKS
+        tay
+.lim    sty lim
 .l      lda state
         lsr
         bcc .ret
@@ -603,6 +618,11 @@ FWork
 
         include "fastengine.inc"
         include "fast3.inc"
+        include "quad3.inc"
+        include "fastrule.inc"
+        FRULE_TERMS
+Slice3Gap
+        ECHO "slice 3 bytes before the table:", [$F600 - Slice3Gap]d
 
         ALIGN 256
 FPopCnt
@@ -611,6 +631,8 @@ I       SET 0
         .byte (I&1)+((I>>1)&1)+((I>>2)&1)+((I>>3)&1)+((I>>4)&1)+((I>>5)&1)+((I>>6)&1)+((I>>7)&1)
 I       SET I+1
         REPEND
+
+        FRULE_MORE
 
 Slice3End
         ECHO "slice 3 bytes free:", [$F800 - Slice3End]d

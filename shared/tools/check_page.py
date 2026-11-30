@@ -16,7 +16,7 @@ a screenshot of each:
 4. The same with Black and white ticked: the cells, green in 2, have no
    colour.
 5. The settings screen, reached and worked with the arrow keys: down
-   three times and fire to open it, right twice, down, left. The second
+   four times and fire to open it, right twice, down, left. The second
    row must be the lit one. If the emulator were answering as a paddle,
    the screen would take "right" for the paddle's button and the last
    row would be lit: the player page turns the emulator's paddles off.
@@ -162,11 +162,11 @@ def main():
             coloured_share(game) > 0.05 and coloured_share(grey) < 0.02 and lit_share(grey) > 0.002,
             f"{coloured_share(game):.0%} of lit pixels coloured, then {coloured_share(grey):.0%}")
         setup = picture(shot(os.path.join(args.out, "setup.png"), 9,
-                             "autostart=1&keys=down,down,down,fire,right,right,down,left"))
+                             "autostart=1&keys=down,down,down,down,fire,right,right,down,left"))
         bands = text_rows(setup)
         lit = [k for k, b in enumerate(bands) if b[2] > 190]
-        say("the settings screen opens and takes the arrow keys as a joystick: four rows of words, the second lit",
-            len(bands) == 4 and lit == [1], f"{len(bands)} rows, lit {lit}, brightness {[b[2] for b in bands]}")
+        say("the settings screen opens and takes the arrow keys as a joystick: five rows of words, the second lit",
+            len(bands) == 5 and lit == [1], f"{len(bands)} rows, lit {lit}, brightness {[b[2] for b in bands]}")
     finally:
         server.shutdown()
     print(f"check_page: {'all pass' if not fails else str(fails) + ' FAILED'}. Screenshots are in {args.out}")

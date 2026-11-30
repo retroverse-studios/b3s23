@@ -68,6 +68,7 @@ section p + p{margin-top:.8rem}
 .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.1rem}
 .game{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--cell);padding:0 0 1.1rem;display:flex;flex-direction:column}
 .game.duel{border-image:linear-gradient(90deg,var(--red) 50%,var(--blue) 50%) 1;border-top-width:4px}
+.game.quad{border-image:linear-gradient(90deg,var(--red) 25%,var(--blue) 25% 50%,#48d448 50% 75%,#ffff30 75%) 1;border-top-width:4px}
 .game.setting{border-top-color:var(--gold)}
 .game img{display:block;width:100%;height:auto;image-rendering:pixelated;border-bottom:1px solid var(--line)}
 .game .num{font-family:'Press Start 2P',monospace;font-size:.65rem;color:var(--dim);margin:1rem 1.2rem 0}
@@ -136,10 +137,10 @@ section p + p{margin-top:.8rem}
       </p>
       <div class="cta-row">
         <a class="btn" href="#play">&#9654; Play it now</a>
-        <a class="btn btn-ghost" href="downloads/b3s23-v1.1-rc3.bin" download>&#9660; Download the ROM</a>
+        <a class="btn btn-ghost" href="downloads/b3s23-v1.1-rc5.bin" download>&#9660; Download the ROM</a>
       </div>
       <p class="facts">
-        <span>Version 1.1, release candidate 3</span>
+        <span>Version 1.1, release candidate 4</span>
         <span>16K cartridge, 2K of RAM</span>
         <span>NTSC</span>
         <span>1 or 2 players</span>
@@ -161,8 +162,9 @@ section p + p{margin-top:.8rem}
   <div class="container">
     <img class="keyart" src="docs/img/key-art.jpg" width="1600" height="800" alt="A painting: two small figures on a chequered plain of glowing green squares, under a huge green crystal hanging in a shaft of light between dark towers">
     <div class="pitch-grid">
-      <p><b>Somewhere on a plain without end, the cells are waiting.</b> Each one lives or dies by its neighbours and by nothing else. Give them a shape and they will give you back a world: gardens that bloom for a thousand generations, guns that fire fleet after fleet, and small bright ships that walk off the edge of the screen and come back round the other side.</p>
+      <p><b>Somewhere on a plain without end, the cells are waiting.</b> Each one lives or dies by its neighbours and by nothing else. Give them a shape and they will give you back a world: gardens that bloom for a thousand generations, guns that fire fleet after fleet, and small bright ships that walk off the edge of the screen and come back round the other side. And when one rule is not enough, change it, and watch the same cells build mazes, coral reefs and walled cities instead.</p>
       <p><b>Then bring a friend, or dare the console.</b> In the duel, red and blue share one board and one rule, and every newborn cell takes the side that most of its parents are on. Plant your ten. Drop your reinforcements. When the count is called, the screen turns the colour of the winner.</p>
+      <p><b>And when two colours are not enough, there are four.</b> Red, blue, green and yellow, a corner each and the whole board to fight over. Take one colour yourself, hand a second to a friend, and the console commands every army that is left. Or place nothing at all, and watch four machines go to war.</p>
     </div>
     <p class="smallprint">The paintings are how it feels. The screens below are how it looks: every one of them came out of the cartridge.</p>
   </div>
@@ -194,7 +196,7 @@ section p + p{margin-top:.8rem}
         <img src="docs/img/fast-gun.png" width="640" height="428" alt="A glider gun on the 40 by 38 grid of big cells">
         <p class="num">LIFE</p>
         <h3>40X38</h3>
-        <p>1,520 big cells across the whole screen. No flicker, and six generations a second whatever is on the grid.</p>
+        <p>1,520 big cells across the whole screen. No flicker, and six generations a second whatever is on the grid. Or change the rule on the settings screen and grow a maze, a walled city or a reef of coral.</p>
       </div>
       <div class="game duel">
         <img src="docs/img/duel.png" width="640" height="428" alt="Red and blue cells, drawn as stripes, fighting over a board">
@@ -202,11 +204,17 @@ section p + p{margin-top:.8rem}
         <h3>DUEL</h3>
         <p>Red v Blue. Both colours live by the same rule, and a newborn cell takes the colour of most of its parents. Place ten cells each, drop more as it runs, and count up at the end. With one player, the console takes the other colour.</p>
       </div>
+      <div class="game quad">
+        <img src="docs/img/quad.png" width="640" height="428" alt="Red, blue, green and yellow cells, drawn as thin stripes, on one board, with a bar for each colour above">
+        <p class="num">ONE OR TWO PLAYERS</p>
+        <h3>QUAD</h3>
+        <p>Four colours, a corner each. Place cells in any corner you like. You play red, a second joystick plays blue, and the console plays every colour that is left. Nearly three generations a second.</p>
+      </div>
       <div class="game setting">
         <img src="docs/img/title.png" width="640" height="428" alt="The title screen: B3/S23 drawn in cells, with a menu under it">
         <p class="num">SLIDERS</p>
         <h3>SETUP</h3>
-        <p>A screen of sliders: how long a game runs, and how many cells and drops a duel gives you. Push the joystick, or plug in a paddle and turn the dial.</p>
+        <p>A screen of sliders: how long a game runs, how many cells and drops the colour games give you, and which of six rules the big cells live by. Push the joystick, or plug in a paddle and turn the dial.</p>
       </div>
     </div>
   </div>
@@ -231,7 +239,7 @@ section p + p{margin-top:.8rem}
     <div class="feat">
       <div class="f"><b>No processor in the cartridge</b><span>16K of program and 2K of memory, in a cartridge format sold in 1983. The console's own 6507 works out every generation.</span></div>
       <div class="f"><b>Half a picture a frame</b><span>The 96 by 80 grid is drawn six strips at a time, and the other six in the next frame. Every cell is lit thirty times a second.</span></div>
-      <div class="f"><b>Checked against a reference</b><span>Some 2,900 generations across the three games are compared, cell by cell, with the same rule worked out in Python.</span></div>
+      <div class="f"><b>Checked against a reference</b><span>Some 4,200 generations across the four games and the other rules are compared, cell by cell, with the same rule worked out in Python.</span></div>
       <div class="f"><b>Every frame counted</b><span>Over 100,000 frames of random play, all exactly 262 lines, with every write to the screen inside its window.</span></div>
     </div>
     <p style="margin-top:1.3rem">The scripts that measured those are in the repository beside the numbers. So are the plain 4K cartridges this one grew from, and a history of Life on the 2600 since 1981.</p>
@@ -242,9 +250,9 @@ section p + p{margin-top:.8rem}
   <div class="container">
     <h2>DOWNLOAD</h2>
     <div class="dl">
-      <a href="downloads/b3s23-v1.1-rc3.bin" download><b>&#9660; B3/S23, the newest build</b><span>Version 1.1, release candidate 3. The ROM, 16K. For Stella, or a Harmony cartridge in a real console. Cartridge type E7.</span></a>
+      <a href="downloads/b3s23-v1.1-rc5.bin" download><b>&#9660; B3/S23, the newest build</b><span>Version 1.1, release candidate 5. The ROM, 16K. For Stella, or a Harmony cartridge in a real console. Cartridge type E7.</span></a>
       <a href="downloads/b3s23-v1.0.bin" download><b>&#9660; B3/S23, version 1.0</b><span>The first release, as it was on 29 November 2026.</span></a>
-      <a href="https://github.com/retroverse-studios/b3s23/blob/main/games/04-b3s23-hires/MANUAL.md"><b>The manual</b><span>Every control, every pattern, the rules of the duel, and keys for Stella and the browser.</span></a>
+      <a href="https://github.com/retroverse-studios/b3s23/blob/main/games/04-b3s23-hires/MANUAL.md"><b>The manual</b><span>Every control, every pattern, the rules of the duel and the four-colour game, the five other rules, keys for Stella and the browser, a short history of Life, and the corners we cut.</span></a>
       <a href="https://github.com/retroverse-studios/b3s23/archive/refs/heads/main.zip"><b>&#9660; The source</b><span>6507 assembly, the tools that check it, and the documents. MIT licence.</span></a>
       <a href="downloads/b3s23-4k-v1.0-rc1.bin" download><b>&#9660; The plain 4K version</b><span>Where it started: Life on 32 by 18 cells in 4,096 bytes, with no extra memory at all.</span></a>
     </div>

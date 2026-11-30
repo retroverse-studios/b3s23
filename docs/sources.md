@@ -21,6 +21,11 @@ The last column matters. Most forum pages could not be opened, so the claim was 
 | Video Life: a 2,048-byte ROM, a grid of 96 by 80 in 960 bytes of cartridge RAM, two scanlines a cell, alternate columns on alternate frames | `docs/reference/video-life/measure_video_life.py`, run on a copy of the ROM that Michael downloaded from Atari Mania on 2026-11-28. The ROM is not in the repository |
 | Cartridge 4: its speeds, how much of a frame the engine gets, that its patterns behave as named, how long the move between its two programs takes, and every check in its `SPEC.md` | `games/04-b3s23-hires/tools/check_life.py`, `check_fast.py`, `check_duel.py`, the three picture checks and `timing.py`, run by `make` and `make pictures` there |
 | The browser player runs the ROM: the title, the 96 by 80 game, and its Walls and Black and white boxes the right way round | `shared/tools/check_page.py`, in headless Chrome, 2026-11-29. It needs Chrome and is not part of `make` |
+| The manual's sections 15 and 16, a short history and design notes | Section 15 repeats `docs/history.md`, whose facts are sourced in section 3 below. Section 16 repeats `games/04-b3s23-hires/SPEC.md` and `docs/decisions.md`. "About three quarters of the console's time" is the spec's 5,000 cycles for the engine out of 19,912 a frame. "17 spare bytes" is the 14 left in slice 1 and the 3 in slice 6. "Some 4,200 generations" is the 3,200 counted for rc4 and the 1,040 that `check_rules.py` adds |
+| The other rules: that the 40 by 38 game's second engine gives each rule's B and S, generation by generation, with both kinds of edge; their speed of about 3 generations a second; the longest unit; the cells' colours; that the logo stays Life; that RULE on the settings screen is the rule the game runs by | `games/04-b3s23-hires/tools/check_rules.py`. Its Python rule, built from the B and S that `tools/make_setup.py` lists, is the definition |
+| What each rule does on the 40 by 38 grid, as the manual's section 10 and its things to try describe it: Maze grows to a still maze, small patterns die or stop under Walled Cities, Coral and Day & Night, Coral's crust covers most of the grid, Seeds keeps changing, a T of four cells grows a maze for over a hundred generations, two cells under Seeds fill the grid | `games/04-b3s23-hires/tools/rule_tour.py`, from the cartridge's patterns and a random half-full field, with the edges wrapping |
+| The four-colour game: that its two-board engine equals the rule computed on colours in Python, its speed of 2.7 generations a second, its units, who the console plays, its end, and its picture | `games/04-b3s23-hires/tools/check_quad.py` and `check_quad_picture.py`. The Python rule in `check_quad.py` is the definition: a newborn's colour is the majority of its parents' colours, bit by bit |
+| With three parents of different colours, the two that cancel are red and yellow, or blue and green | Worked out from the rule above, colours numbered red 0, blue 1, green 2, yellow 3. The four cases: red, blue, green gives red. Red, blue, yellow gives blue. Red, green, yellow gives green. Blue, green, yellow gives yellow |
 | The settings screen with a joystick and with a paddle, and that the games obey the settings | `games/04-b3s23-hires/tools/check_setup.py`. The paddle is a model in `shared/tools/vcs.py`, built from memory of how a paddle works and not checked against a real one |
 | Cartridge 3: its speed and every check in its `SPEC.md` | `games/03-b3s23-sc/tools/`, run by `make` and `make pictures` there |
 | Video Life's power-on sweep, and that it draws and changes a pattern when left alone | Runs on the same copy with scripts that were not kept. Not reproducible from the repository |
@@ -95,6 +100,20 @@ The 2013 program is not in this repository. These were read from Michael's copy,
 | A newborn takes the majority colour of its three parents. Survivors keep their colour | [Stanford: variations on the Game of Life](https://cs.stanford.edu/people/eroberts/courses/soco/projects/2008-09/modeling-natural-systems/gameOfLife2.html) and [LifeWiki mirror: QuadLife](https://conwaylife.njohnston.ca/wiki/QuadLife) | Extract |
 | The same, on the LifeWiki itself | [LifeWiki: Immigration](https://conwaylife.com/wiki/Immigration) | Not seen. Refused |
 
+### Other rules
+
+| Claim | Source | How it was seen |
+|---|---|---|
+| A Life-like rule is two states, the eight neighbours, and a rule that depends only on the cell and its count. B/S notation: B for birth, S for survival, so Life is B3/S23 | [Wikipedia: Life-like cellular automaton](https://en.wikipedia.org/wiki/Life-like_cellular_automaton) | Read |
+| Day & Night is B3678/S34678 and is "symmetric under on-off reversal". Seeds is B2/S, and every live cell dies at once, "and many patterns lead to explosive chaotic growth" | The same page | Read |
+| Day & Night: "Dead cells in a sea of live cells behave the same as live cells in a sea of dead cells." Seeds: "Every living cell dies every generation, but most patterns still explode." HighLife is B36/S23, "very similar to Conway's Life but with an interesting replicator" | [Golly: QuickLife](https://golly.sourceforge.io/Help/Algorithms/QuickLife.html) | Read |
+| Maze is B3/S12345. From a random start it grows "complex mazes with well-defined walls outlining corridors" | [Wikipedia: Maze generation algorithm](https://en.wikipedia.org/wiki/Maze_generation_algorithm) and [LifeWiki mirror: Maze](https://conwaylife.njohnston.ca/wiki/OCA:Maze) | Read |
+| Coral is B3/S45678, with "a surprisingly slow rate of expansion and an interesting coral-like texture" | [LifeWiki mirror: Coral](https://conwaylife.njohnston.ca/wiki/OCA:Coral) | Read |
+| Walled Cities is B45678/S2345. A rectangular soup tends to make "a rectangular stable wall, which surrounds a region of high activity" | [LifeWiki mirror: Walled Cities](https://conwaylife.njohnston.ca/wiki/OCA:Walled_Cities) | Read |
+| The same five on the LifeWiki itself | [LifeWiki](https://conwaylife.com/wiki/OCA:Maze) | Not seen. Refused |
+
+None of these pages says who found or named the five rules, so the manual credits "other people" and names no one.
+
 ### Cartridge hardware
 
 | Claim | Source | How read |
@@ -164,4 +183,5 @@ Nothing in this list has a source yet. Each needs one before it is repeated in p
 - The M-Network (E7) cartridge's memory map and hotspots, as `games/04-b3s23-hires/SPEC.md` gives them. `shared/tools/vcs.py` is built from the same memory, so it does not confirm them. Gopher2600 runs the ROM as intended, which is one outside check.
 - What Stella and Gopher2600 look for in a ROM to call it E7, and that Stella takes a 16K ROM for a Superchip one if each 4K of it starts with the same 128 bytes twice. Gopher2600 recognises the ROM. Stella has not been tried.
 - The patterns' names and shapes in cartridges 3 and 4, and the numbers quoted for them: the gun's period of 30, the acorn's 633 cells at generation 5,206, the R-pentomino's 116 at 1,103, diehard's end at 130, the row of 39 that grows without end. `games/04-b3s23-hires/tools/check_life.py` confirms each number by running the pattern, but not that these are the names others use.
+- That QuadLife gives a newborn with three parents of different colours the fourth colour. The pages in section 3 were read for the majority rule only. The four-colour game here does not do this, and decision 45 says so on the strength of this memory alone.
 - Writing a flag into a TIA register with `php`, the stack pointer parked on it. An old trick, used in many 2600 games. No source found for who used it first.

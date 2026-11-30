@@ -14,7 +14,7 @@ export GOPHER2600 ?= $(abspath ../../.tools/gopher2600)
 all: $(ROM) life gates
 
 GEN     := src/tables.inc src/digits.inc src/patterns.inc src/fast2.inc src/fast3.inc src/fast4.inc \
-           src/dueltab.inc src/dueltab6.inc src/duelstrip.inc src/setuptab.inc src/setupstrip.inc
+           src/dueltab.inc src/dueltab6.inc src/duelstrip.inc src/setuptab.inc src/setupstrip.inc src/setupfont.inc
 
 # Each script writes three files. The first stands for all three.
 src/tables.inc: tools/make_tables.py
@@ -31,7 +31,7 @@ src/dueltab6.inc src/duelstrip.inc: src/dueltab.inc
 
 src/setuptab.inc: tools/make_setup.py tools/make_duel.py $(wildcard $(SHARED)/*.inc)
 	$(PY) tools/make_setup.py src $(SHARED)
-src/setupstrip.inc: src/setuptab.inc
+src/setupstrip.inc src/setupfont.inc: src/setuptab.inc
 
 # Gate 1 is here too: the ROM must be exactly 16,384 bytes.
 $(ROM): $(SRC) $(GEN)
@@ -55,11 +55,18 @@ build/cardd.bin: $(SRC) $(GEN)
 	@mkdir -p build
 	$(DASM) -DCARDD=1 -obuild/cardd.bin -lbuild/cardd.lst -sbuild/cardd.sym
 
+# The four-colour game's test card: the same ROM, starting in that game on its card.
+build/cardq.bin: $(SRC) $(GEN)
+	@mkdir -p build
+	$(DASM) -DCARDQ=1 -obuild/cardq.bin -lbuild/cardq.lst -sbuild/cardq.sym
+
 # The games' own checks: patterns, generations against a reference, controls.
 life: $(ROM)
 	$(PY) tools/check_fast.py $(ROM) $(SYM)
 	$(PY) tools/check_setup.py $(ROM) $(SYM)
 	$(PY) tools/check_duel.py $(ROM) $(SYM)
+	$(PY) tools/check_quad.py $(ROM) $(SYM)
+	$(PY) tools/check_rules.py $(ROM) $(SYM)
 	$(PY) tools/check_life.py $(ROM) $(SYM)
 
 # Gates 1 to 5: 20 seeds of 5,000 frames of random input.
@@ -72,10 +79,11 @@ quick: $(ROM)
 # Gate 6: pictures from Gopher2600. The test card is checked cell by cell,
 # cursor and walls too. The scenes are compared with approved pictures; a
 # scene is one frame, so it shows half of the columns.
-pictures: build/card.bin build/card40.bin build/cardd.bin $(ROM)
+pictures: build/card.bin build/card40.bin build/cardd.bin build/cardq.bin $(ROM)
 	$(PY) tools/check_picture.py build/card.bin build/card.sym
 	$(PY) tools/check_fast_picture.py build/card40.bin
 	$(PY) tools/check_duel_picture.py build/cardd.bin build/cardd.sym
+	$(PY) tools/check_quad_picture.py build/cardq.bin
 	$(PY) $(SHARED)/tools/scenes.py --rom $(ROM) --scenes tools/scenes.txt --out build/scenes
 	$(PY) $(SHARED)/tools/scenes.py --rom build/cardd.bin --scenes tools/scenes-duel.txt --out build/scenes
 
@@ -87,7 +95,7 @@ run: $(ROM)
 	stella $(ROM)
 
 # The released ROM: a copy of the build, named with its version.
-VERSION := v1.1-rc3
+VERSION := v1.1-rc5
 release: $(ROM)
 	cp $(ROM) ../../downloads/b3s23-$(VERSION).bin
 

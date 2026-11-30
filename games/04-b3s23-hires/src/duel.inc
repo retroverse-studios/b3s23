@@ -10,6 +10,7 @@
 ; =====================================================================
         ORG $2800, $FF
         RORG $F000
+        jmp QEnd                ; FarCall comes in here, from the four-colour game
 
         include "duelkernel.inc"
 
@@ -586,6 +587,14 @@ DPlaneOther .byte DBLUEOFF, 0
         ALIGN 256
         include "duelstrip.inc" ; first in its page, so its loops and the font cross no page
 
+        IFCONST CARDD
+; Red v Blue's test card takes this slice's last room. In that build the
+; four-colour game's generations never end.
+QEnd    rts
+        ELSE
+        include "quad5.inc"
+        ENDIF
+
 Slice5End
         ECHO "slice 5 bytes free:", [$F7FD - Slice5End]d
         ORG $2FFD, $FF
@@ -602,7 +611,13 @@ Slice5End
 ; runs. FarCall comes in here.
         SUBROUTINE
 DWork
-        sty Dlim
+        tya                     ; the four-colour game: its console's
+        bpl .duel               ; thinking, or its engine
+        cmp #$FF
+        bne .quad
+        jmp QThink
+.quad   jmp QWork
+.duel   sty Dlim
 .l      lda Dstate
         cmp #DST_RUN
         bne .ret
@@ -646,6 +661,8 @@ I       SET 0
         .byte (I&1)+((I>>1)&1)+((I>>2)&1)+((I>>3)&1)+((I>>4)&1)+((I>>5)&1)+((I>>6)&1)+((I>>7)&1)
 I       SET I+1
         REPEND
+
+        include "quad6.inc"
 
 Slice6End
         ECHO "slice 6 bytes free:", [$F800 - Slice6End]d

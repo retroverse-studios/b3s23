@@ -1,6 +1,6 @@
 ; fast2.inc: made by tools/make_fast.py. Do not edit.
 
-FNGAMES = 4
+FNGAMES = 5
 
 ; a row's offset from the grid
 FRowOff2
@@ -26,6 +26,9 @@ FGameWord
         .byte <(Font+50),<(Font+45),<(Font+30),<(Font+60),<(Font+40),<(Font+0)     ; 96X80
         .byte <(Font+50),<(Font+20),<(Font+0),<(Font+60),<(Font+15),<(Font+40)     ; 40X38
         .byte <(Font+50),<(Font+70),<(Font+75),<(Font+80),<(Font+85),<(Font+50)     ; DUEL 
+        .byte <(Font+50),<(Font+100),<(Font+75),<(Font+105),<(Font+70),<(Font+50)     ; QUAD 
         .byte <(Font+50),<(Font+25),<(Font+80),<(Font+90),<(Font+75),<(Font+95)     ; SETUP
 ; where each line leads: 0 for this program, or its program's first slice and one
-FGameSlice .byte 1,0,6,5
+FGameSlice .byte 1,0,6,2,5
+; and back: the menu's line for the slice a program left from
+FFromLine .byte 0,3,0,0,4,2,0

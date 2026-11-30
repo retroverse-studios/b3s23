@@ -400,6 +400,50 @@ As built:
 
 **Status:** Accepted, 2026-11-29. Michael added the name at his DNS provider and asked whether it was the better address. It is: it matches Stella's Evolution and his other pages, and does not change if the repository moves. A `CNAME` file at the top of the repository tells GitHub Pages to answer to it.
 
+## 45. Four colours on joysticks, with the console filling the empty seats
+
+**Status:** Accepted, 2026-11-29. Michael asked: "Is there a version with say joystick and 3 computer, or let the user toggle around and complete 1, 2, 3, 4 and any they leave out is filled with a computer generated seed?" I proposed the second, with corners in place of a toggle, and he said "go". It is built, as QUAD on the menu, and nobody has played it.
+
+Decision 24 put four colours on paddles, for four people. This comes first because it needs no hardware Michael has to dig out, and one person can play it.
+
+- **The seats work as decision 39's do.** Nobody chooses a number of players. Whoever is setting up places cells for any colours they like. At RESET, a colour with no cells is the console's and gets ten in its corner.
+- **A cursor has no colour of its own while setting up.** It takes the colour of the corner it is in: red top left, blue top right, green bottom left, yellow bottom right. So one joystick can seed all four colours, which is the "toggle around" Michael asked for, with no button spent on it.
+- **In the run a person plays red or blue only.** There are two joysticks, and the left one is red and the right one blue. Green and yellow are the console's from RESET on, even where a person placed their cells. Four people need four controllers, and that is still decision 24's paddles.
+- **The rule is Immigration done twice.** A colour is two bits, and a newborn takes each bit from the majority of its three parents. With two or three parents alike that gives their colour. With three different, the two colours that share no bit cancel and the third wins. QuadLife, as I remember it, gives the fourth colour there. Ours gives a parent's, which costs nothing and reads well on the board: the colours that cancel are the ones in opposite corners.
+- **Why that rule: the engine was already written.** Each bit's board is a game of Red v Blue. So the four-colour engine is Red v Blue's row routine, unchanged, run over a board in RAM page 2 and again over a board in page 3, the page that was unused. The only new arithmetic is the count of each colour.
+- **Each line of the picture shows one colour.** A colour's cells are in one plane of each board, and only one RAM page can be read at a time, so a byte of picture is two reads and a change of page. A scanline has time for one colour. Each cell is two single lines of its colour in a row of eight. It has the look of Red v Blue's stripes, which Michael likes, and is thinner.
+- **It has no slice of its own.** The seven slices were taken. Its parts are in what five of them had spare: controls in slice 0, frame and kernel in 1, counts in 3, the end of a generation in 5, engine steps and the console's player in 6. That leaves 14 bytes in slice 1 and 3 in slice 6.
+- **The console's colours drop cells and show no cursor.** There are two missiles, and they are the players' cursors. A console colour looks at one random cell on its turn, one frame in four, and drops there if the cell is empty with two or three neighbours.
+
+What is not as I told Michael before building it:
+
+- **Speed.** I said 3.5 to 4 generations a second. It is 2.7. Two passes of an engine that runs at 5.5 give 2.75 before the counting, and I had the passes down as cheaper than they are.
+- **The picture through a generation.** Between the two passes the boards disagree, and the kernel shows only cells that both have. So newborn cells appear late, and the board thins and fills with each generation. No cell shows in a wrong colour. Whether this looks bad on a television is for Michael to say.
+
+Open: whether single lines of colour can be told apart on a real set, how the game plays, and whether the bars should count cells during setup.
+
+## 46. Other rules for the 40 by 38 game, on the settings screen
+
+**Status:** Accepted, 2026-11-30. Michael asked: "Is there a way we can change the 'rule'. Currently this uses Conway Game of Life rules, but I think I saw somewhere else there is maze and cities? So have something on the menus screen to set rule type? or mathematically too hards?" I said it was not hard mathematically, that the cost was speed and room, and proposed it for the 40 by 38 game only. He said "go", and added: "If we need to make the cartridge bigger, good to do so." It is built and checked by machine, and nobody has played it.
+
+- **RULE is a fourth slider on the settings screen.** Its row shows the rule's name and nothing else: LIFE, MAZE, CITIES, CORAL, NIGHT, SEEDS. Six characters is all the strip has, and RULE plus a name would not fit. It is kept with the other settings, in a fourth byte that a move between programs does not clear.
+- **The 40 by 38 game only.** Every engine on the cartridge asks two questions of each cell, all eight cells of a byte at once: is the nine-cell total 3, and is it 4? That is Life and nothing else. The 96 by 80 engine is in the last 1.5K, which has 24 bytes free. Red v Blue and QUAD give a newborn the colour of most of its three parents, and a rule like Walled Cities can give birth with five. The 40 by 38 engine's slice had room.
+- **Life keeps its own engine and its speed.** A second engine runs every other rule. It works out, for the eight cells of a byte, whether the count of inputs worth 2 is at least 1, 2, 3 and 4. A rule is then two to four terms, each one of those four and a mask made from the cell and the total's low bit, XORed together. Each rule's terms are a few lines of its own code, reached through a pointer. Life's path costs one more untaken branch: its longest unit went from 1,334 cycles to 1,339 of the 1,344 it may have.
+- **The other rules run at half speed.** About 3 generations a second where Life runs at 6. A row by the second engine takes up to 1,810 cycles, so with a rule other than Life a unit is given 29 ticks of the timer where Life's has 21.
+- **Five rules, not six.** I proposed seven names with HighLife among them. The slice came out about 100 bytes short. HighLife went, because on a 40 by 38 grid it looks almost exactly like Life, and the rest was found by moving code: the rules' terms into the gap before the table of bit counts, the engine after it. Slice 3 has 2 bytes left.
+- **No rule that gives birth with no neighbours, or one.** The engine's grid has no "outside", and B0 or B1 would fill empty space at once. None of the five does.
+- **The cells change colour with the rule.** The status strip has six characters and shows the generation count, and there was no room in its font for the rules' names. So each rule has a colour: green for Life as before, yellow, orange, pink, violet and cyan.
+- **The settings screen grew a row.** Its font moved to a page of its own to make room for the letters the names need. Z, I, F, M, A, T and H are new. S is drawn with the 5 and O with the 0, as before.
+- **The cartridge stays 16K.** E7 tops out at 16K, and nothing here needed more. A bigger cartridge would mean another bank-switching scheme and moving every program.
+- **The title's logo always runs by Life,** whatever RULE says. It is the cartridge's name.
+
+What is not as I told Michael before building it:
+
+- **No rule name in the 40 by 38 game.** I said the status line would show the rule as B3/S12345. Nine characters do not fit in six, and the strip's font is in a full page. The colour does that job.
+- **HighLife is not there,** for the reason above.
+
+Open: whether the colours read well on a television, and whether the rules are fun to play with or only to watch.
+
 ## Not yet decided
 
 - How good the console should be at Red v Blue, and whether it should have levels.

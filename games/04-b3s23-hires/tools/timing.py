@@ -49,7 +49,17 @@ GRID40 = {"WSYNC": ANY, "PF0": [(1, 22), (29, 70)], "PF1": [(1, 27), (40, 59)],
 BOARD = {"WSYNC": ANY, "PF2": [(1, 37), (48, 48)], "COLUPF": EARLY,
          "ENAM0": [(1, 37)], "ENAM1": [(1, 37)]}
 
+QBOARD = {"WSYNC": ANY, "PF2": [(1, 37), (48, 48)], "COLUPF": [(61, 76)],
+          "ENAM0": [(1, 37)], "ENAM1": [(1, 37)]}
+
 KERNELS = {
+    "QUAD: the bars": ("QTop", "QTopEnd", {"WSYNC": ANY, "COLUPF": EARLY, "PF2": [(1, 37), (48, 48)]}, 1),
+    "QUAD: board set-up": ("QBoard", "QL0", {
+        "WSYNC": ANY, "COLUP0": ANY, "COLUP1": ANY, "NUSIZ0": ANY, "NUSIZ1": ANY, "COLUBK": ANY,
+        "COLUPF": [(1, 37), (61, 76)], "PF0": EARLY, "PF2": [(1, 37), (48, 48)]}, 1),
+    "QUAD: the board": ("QL0", "QBottom", QBOARD, 1),
+    "QUAD: board bottom": ("QBottom", "QBoardEnd", {
+        "WSYNC": ANY, "ENAM0": EARLY, "ENAM1": EARLY, "COLUPF": EARLY, "PF0": EARLY, "PF2": [(1, 37)]}, 1),
     "the settings: a strip": ("SText48", "SText48End", TEXT48, 4),
     "Red v Blue: the strip": ("DText48", "DText48End", TEXT48, 5),
     "Red v Blue: board setup": ("DBoard", "DBoardLine", {
@@ -136,5 +146,15 @@ WALK = [
     (60, {}),
     (1, {"reset": True}), (30, {}),
     (1, {"select": True}), (30, {}),            # the title again
+    (2, {"stick": "D"}), (5, {}),               # the menu: QUAD
+    (2, {"fire": True}), (30, {}),              # the four-colour game, setting up
+    (1, {"fire": True, "fire1": True}), (2, {}),
+    (40, {"stick": "D", "stick1": "D"}),
+    (1, {"fire": True, "fire1": True}), (2, {}),
+    (1, {"reset": True}), (300, {}),            # the joysticks against two consoles
+    (1, {"fire": True, "fire1": True}), (300, {"stick": "R", "stick1": "L", "left_a": True}),
+    (1, {"select": True}), (20, {}),            # a new setup
+    (1, {"reset": True}), (600, {}),            # four consoles
+    (1, {"select": True}), (20, {}), (1, {"select": True}), (30, {}),   # the title again
     (700, {}),                                  # long enough for the logo to come alive
 ]

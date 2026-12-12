@@ -15,7 +15,7 @@ The files in `shared/` come from my other Atari work, with small changes. That w
 
 ## What I did
 
-The idea is mine: [`docs/00-original-concept.md`](docs/00-original-concept.md) has the messages the project started from, unchanged. I directed the work and decided what went into it. I have played the first 4K cartridge in [Stella](https://stella-emu.github.io/). I have not reviewed the code yet. I am a long-time watcher of the scene, not a 2600 expert.
+The idea is mine: [`docs/00-original-concept.md`](docs/00-original-concept.md) has the messages the project started from, unchanged. I directed the work and decided what went into it. I check the work by playing it. I do not review the code line by line; the automated checks below do that job. I am a long-time watcher of the scene, not a 2600 expert.
 
 ## What AI did not make
 
@@ -29,14 +29,16 @@ The idea is mine: [`docs/00-original-concept.md`](docs/00-original-concept.md) h
 
 ## How the work is checked
 
-`make` in a cartridge's folder builds the ROM and runs every check that needs no person. Every cartridge passes its checks. None has run on a real console.
+I have played B3/S23 in Stella, in the browser, and from a Harmony cartridge on a real Atari 2600, at each stage as it was built. I also have an UnoCart and a Wi-Fi cartridge, and will test on those next.
+
+`make` in a cartridge's folder builds the ROM and runs every check that needs no person. Every cartridge passes its checks.
 
 - Each cartridge's generations are compared with a reference written in Python, and its patterns and controls are checked.
 - Five gates run on every build: the ROM's size, that every instruction is a documented opcode, that it writes only where it should, that every frame is 262 TV lines, and that every write to the picture lands in time. For the newest cartridge the frame gates run over 20 runs of 5,000 frames of random input.
 - A sixth gate, `make pictures`, renders test cards and scenes in Gopher2600 and compares them with approved pictures.
 - A script opens the browser player in headless Chrome and checks that the ROM runs.
 
-The headless 2600 that the gates run in was itself written by generative AI models. Some modes have not been played by anyone yet, and the README says which. Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/b3s23/issues).
+The headless 2600 that the gates run in was itself written by generative AI models. Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/b3s23/issues) or send a pull request.
 
 ## The project history
 

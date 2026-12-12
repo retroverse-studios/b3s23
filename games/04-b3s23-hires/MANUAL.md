@@ -334,7 +334,7 @@ What we chose, and what each choice cost. `docs/decisions.md` in the project has
 
 **NTSC only.** Every frame is counted out for an NTSC television: 262 lines, sixty times a second. A PAL version would need the count done again.
 
-**Checked by machine, hardly played.** Some 4,200 generations across the four games and the other rules have been compared, cell by cell, with the same rule worked out on a modern computer, and over 100,000 frames of random play have been checked line by line. Very few people have sat down and played it. If something feels wrong, it probably is, and we would like to hear.
+**Checked by machine, played by few.** Some 4,200 generations across the four games and the other rules have been compared, cell by cell, with the same rule worked out on a modern computer, and over 100,000 frames of random play have been checked line by line. Michael has played it in Stella, in the browser and on a real Atari 2600 from a Harmony cartridge, but very few other people have sat down and played it. If something feels wrong, it probably is, and we would like to hear.
 
 ## 17. Credits
 

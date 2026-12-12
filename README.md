@@ -4,7 +4,7 @@ Conway's Game of Life for the Atari 2600, with no processor in the cartridge.
 
 The name is the rule: a cell is born on 3 neighbours and survives on 2 or 3.
 
-**Status, 2026-11-30:** four cartridges, each a step toward one. The newest is where everything is being gathered: a 16K cartridge with 2K of RAM, a title with a menu, Life at 96 by 80, Life at 40 by 38, Red v Blue for two players or one against the console, and a four-colour game for one or two with the console playing the rest. Version 1.0 is out. The four-colour game, five rules besides Life for the 40 by 38 game, a second joystick that changes the rule as it runs, and colours that count the generations are in the newest build. Four people on paddles is still to come. Before it came the Superchip edition and two plain 4K cartridges. Every cartridge passes its checks. Michael has played the first 4K cartridge in Stella. None has run on a real console.
+**Status, 2026-11-30:** four cartridges, each a step toward one. The newest is where everything is being gathered: a 16K cartridge with 2K of RAM, a title with a menu, Life at 96 by 80, Life at 40 by 38, Red v Blue for two players or one against the console, and a four-colour game for one or two with the console playing the rest. Version 1.0 is out. The four-colour game, five rules besides Life for the 40 by 38 game, a second joystick that changes the rule as it runs, and colours that count the generations are in the newest build. Four people on paddles is still to come. Before it came the Superchip edition and two plain 4K cartridges. Every cartridge passes its checks. Michael has played the game, in all its modes, in Stella, in the browser and on a real Atari 2600 from a Harmony cartridge.
 
 ## Play it
 
@@ -26,9 +26,9 @@ The newest cartridge: its title, and its 96 by 80 game with two frames laid over
 
 - **The one binary**, in `games/04-b3s23-hires`. It starts on a title whose logo is made of live cells, and comes alive if left alone. The joystick moves up and down a menu of games, and fire starts one. The menu's last line opens a screen of sliders, worked with the joystick or with a paddle's dial: how long a game runs, the cells and drops of the two colour games, the 40 by 38 game's rule and whether a second joystick may change it, and whether the cells' colour shows the rule or the generations.
   - **96 by 80 cells**, 7,680 of them, drawn the way CommaVid's Video Life drew them in 1981, with flicker. A one-pixel cursor, nine patterns, a status line with the pattern's name and the generation count, walls or wrapping edges, a note for each generation. The glider gun runs at 6 generations a second, a single glider at 12, a full random field at 1.
-  - **40 by 38 cells** across the whole screen, with no flicker, at 6.2 generations a second. Nine patterns, the Gosper glider gun among them. The settings can switch it to one of five other rules, Maze, Walled Cities, Coral, Day & Night and Seeds, which run at about 3 generations a second in a colour each. Nobody has played them yet.
+  - **40 by 38 cells** across the whole screen, with no flicker, at 6.2 generations a second. Nine patterns, the Gosper glider gun among them. The settings can switch it to one of five other rules, Maze, Walled Cities, Coral, Day & Night and Seeds, which run at about 3 generations a second in a colour each.
   - **Red v Blue**, the DUEL line: the two-player game below, moved in as it is.
-  - **Four colours**, the QUAD line: red, blue, green and yellow on Red v Blue's board, a corner each. Either joystick places cells of any colour by moving to that colour's corner. In the run the joysticks play red and blue, and the console plays green, yellow and any colour left empty. It runs at 2.7 generations a second. Nobody has played it yet.
+  - **Four colours**, the QUAD line: red, blue, green and yellow on Red v Blue's board, a corner each. Either joystick places cells of any colour by moving to that colour's corner. In the run the joysticks play red and blue, and the console plays green, yellow and any colour left empty. It runs at 2.7 generations a second.
   - `SPEC.md` there has the rest.
 - **The Superchip edition**, in `games/03-b3s23-sc`: 8K of ROM and Atari's 128-byte RAM chip. The title and the 40 by 38 game were built here first. It is overtaken now and stays as a step.
 - **The plain 4K cartridge**, in `games/01-b3s23`. Draw cells with a cursor or pick one of fourteen patterns, then run. 32 by 18 cells at 12.8 generations a second, or 16 by 9 big cells at 15, edges that wrap or walls, a note after every generation. `games/01-b3s23/SPEC.md` has the controls and how it works.
@@ -134,7 +134,7 @@ The docs describe it, and give its speed as read from its source. Nobody has tim
 
 ## How this is made
 
-The idea is Michael Borck's. A generative AI model wrote the feasibility review, the engines, the cartridges, their tests, the manual and the landing page on 2026-11-28 and 29, at his direction. The paintings on the box and the page were made with a generative image model on his own machine: `art/README.md` has how. He has not reviewed the code yet. [`AI-USE.md`](AI-USE.md) has the full account.
+The idea is Michael Borck's. A generative AI model wrote the feasibility review, the engines, the cartridges, their tests, the manual and the landing page on 2026-11-28 and 29, at his direction. The paintings on the box and the page were made with a generative image model on his own machine: `art/README.md` has how. He checks the work by playing it, and does not review the code line by line. [`AI-USE.md`](AI-USE.md) has the full account.
 
 ## Licence
 

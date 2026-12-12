@@ -134,7 +134,7 @@ The docs describe it, and give its speed as read from its source. Nobody has tim
 
 ## How this is made
 
-The idea is Michael Borck's. A generative AI model wrote the feasibility review, the engines, the cartridges, their tests, the manual and the landing page on 2026-11-28 and 29, at his direction. The paintings on the box and the page were made with a generative image model on his own machine: `art/README.md` has how. He has not reviewed the code yet.
+The idea is Michael Borck's. A generative AI model wrote the feasibility review, the engines, the cartridges, their tests, the manual and the landing page on 2026-11-28 and 29, at his direction. The paintings on the box and the page were made with a generative image model on his own machine: `art/README.md` has how. He has not reviewed the code yet. [`AI-USE.md`](AI-USE.md) has the full account.
 
 ## Licence
 

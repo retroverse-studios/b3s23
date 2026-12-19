@@ -17,6 +17,10 @@ The files in `shared/` come from my other Atari work, with small changes. That w
 
 The idea is mine: [`docs/00-original-concept.md`](docs/00-original-concept.md) has the messages the project started from, unchanged. I directed the work and decided what went into it. I check the work by playing it. I do not review the code line by line; the automated checks below do that job. I am a long-time watcher of the scene, not a 2600 expert.
 
+## The song
+
+*Two of Them Mine*, the song on the game's page, is not in the cartridge. Generative AI models wrote its words, from the manual's Red v Blue game, and made its music and singing. Michael Borck picked it by ear from three takes. [How the song was made](https://third-voice.retroverse.studio/making-of.html) is told in the Third Voice project, which keeps a song for each game.
+
 ## What AI did not make
 
 - The Game of Life, which is John Conway's, from 1970. Immigration, the two-colour rule behind Red v Blue, is Don Woods's, from 1971.
